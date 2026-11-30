@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent } from 'react'
 import {
   AlertCircle,
@@ -32,6 +32,27 @@ class LocalizedError extends Error {
     this.key = key
     this.vars = vars
   }
+}
+
+// 折叠时最多展示前 N 张图标，其余通过「展开全部」查看
+const ICON_COLLAPSED_LIMIT = 12
+
+interface IconUrlEntry {
+  path: string
+  url: string
+  size: number
+}
+
+interface IconGroup {
+  name: string
+  items: IconUrlEntry[]
+}
+
+// 按资源文件名（去掉扩展名和 "(rendered)" 后缀）分组，
+// 让同一图标的不同密度/目录副本归到一组
+function iconGroupKey(path: string): string {
+  const file = path.split('/').pop() ?? path
+  return file.replace(/\s*\(rendered\)$/, '').replace(/\.[a-z0-9]+$/i, '')
 }
 
 const LOCALIZED_MESSAGES: Record<string, TranslationKey> = {
@@ -92,7 +113,7 @@ export default function AppParserTool() {
   const [file, setFile] = useState<File | null>(null)
   const [result, setResult] = useState<ParsedApp | null>(null)
   const [iconUrl, setIconUrl] = useState<string | undefined>()
-  const [allIconUrls, setAllIconUrls] = useState<Array<{ path: string; url: string }>>([])
+  const [allIconUrls, setAllIconUrls] = useState<IconUrlEntry[]>([])
   const [isParsing, setIsParsing] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -139,11 +160,12 @@ export default function AppParserTool() {
       if (parsed.icon) {
         setIconUrl(URL.createObjectURL(iconToBlob(parsed.icon)))
       }
-      const previewable = parsed.allIcons.slice(0, 8).map((icon) => ({
+      const entries = parsed.allIcons.map((icon) => ({
         path: icon.path,
         url: URL.createObjectURL(iconToBlob(icon)),
+        size: icon.size,
       }))
-      setAllIconUrls(previewable)
+      setAllIconUrls(entries)
       setNotice({ tone: 'success', key: 'app.noticeParsed' })
     } catch (error) {
       const notice = errorToNotice(error)
@@ -217,11 +239,12 @@ export default function AppParserTool() {
       const parsed = (detectPlatform(file.name) ?? '') === 'android' ? await parseApk(file) : await parseIpa(file)
       setResult(parsed)
       if (parsed.icon) setIconUrl(URL.createObjectURL(iconToBlob(parsed.icon)))
-      const previewable = parsed.allIcons.slice(0, 8).map((icon) => ({
+      const entries = parsed.allIcons.map((icon) => ({
         path: icon.path,
         url: URL.createObjectURL(iconToBlob(icon)),
+        size: icon.size,
       }))
-      setAllIconUrls(previewable)
+      setAllIconUrls(entries)
       setNotice({ tone: 'success', key: 'app.noticeParsed' })
     } catch (error) {
       setNotice(errorToNotice(error))
@@ -229,6 +252,43 @@ export default function AppParserTool() {
       setIsParsing(false)
     }
   }
+
+  // 按图标名分组：ic_launcher 系列（启动图标）排最前，其余按数量降序；
+  // 组内按文件大小降序（近似密度从高到低）
+  const iconGroups = useMemo<IconGroup[]>(() => {
+    const buckets = new Map<string, IconUrlEntry[]>()
+    for (const entry of allIconUrls) {
+      const key = iconGroupKey(entry.path)
+      const bucket = buckets.get(key)
+      if (bucket) bucket.push(entry)
+      else buckets.set(key, [entry])
+    }
+    return [...buckets.entries()]
+      .map(([name, items]) => ({ name, items: [...items].sort((a, b) => b.size - a.size) }))
+      .sort((a, b) => {
+        const launcherRank = (g: IconGroup) => g.name.toLowerCase().startsWith('ic_launcher') ? 0 : 1
+        return launcherRank(a) - launcherRank(b)
+          || b.items.length - a.items.length
+          || a.name.localeCompare(b.name)
+      })
+  }, [allIconUrls])
+
+  // 折叠时按组依次展示前 ICON_COLLAPSED_LIMIT 张
+  const shownIconGroups = useMemo(() => {
+    if (expandedIcons) return iconGroups
+    let budget = ICON_COLLAPSED_LIMIT
+    return iconGroups
+      .map((group) => {
+        const take = Math.max(0, Math.min(group.items.length, budget))
+        budget -= take
+        return take === group.items.length ? group : { ...group, items: group.items.slice(0, take) }
+      })
+      .filter((group) => group.items.length > 0)
+  }, [iconGroups, expandedIcons])
+
+  const totalIconCount = allIconUrls.length
+  const shownIconCount = shownIconGroups.reduce((sum, g) => sum + g.items.length, 0)
+  const hasMoreIcons = totalIconCount > shownIconCount
 
   const platformBadge = (p: 'android' | 'ios') => (
     <span className={`app-platform app-platform-${p}`}>
@@ -385,16 +445,26 @@ export default function AppParserTool() {
             {allIconUrls.length > 1 && (
               <div className="app-info-card">
                 <h3>{t('app.otherIconsTitle')}</h3>
-                <div className="app-other-icons">
-                  {allIconUrls.slice(0, expandedIcons ? allIconUrls.length : 6).map((entry) => (
-                    <div key={entry.path} className="app-icon-item" title={entry.path}>
-                      <img src={entry.url} alt="" />
+                <div className="app-icon-groups">
+                  {shownIconGroups.map((group) => (
+                    <div key={group.name} className="app-icon-group">
+                      <div className="app-icon-group-head">
+                        <span className="app-icon-group-name" title={group.name}>{group.name}</span>
+                        <span className="app-icon-group-count">{group.items.length}</span>
+                      </div>
+                      <div className="app-other-icons">
+                        {group.items.map((entry) => (
+                          <div key={entry.path} className="app-icon-item" title={entry.path}>
+                            <img src={entry.url} alt="" loading="lazy" />
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   ))}
                 </div>
-                {allIconUrls.length > 6 && (
+                {hasMoreIcons && (
                   <button type="button" className="app-show-more" onClick={() => setExpandedIcons((v) => !v)}>
-                    {expandedIcons ? t('app.showLess') : t('app.showMore', { count: allIconUrls.length - 6 })}
+                    {expandedIcons ? t('app.showLess') : t('app.showMore', { count: totalIconCount - shownIconCount })}
                   </button>
                 )}
               </div>

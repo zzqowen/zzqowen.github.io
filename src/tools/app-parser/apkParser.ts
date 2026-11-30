@@ -8,8 +8,8 @@ import { parseVectorDrawable, renderVectorToCanvas, canvasToPngBytes } from './v
 import { parseResourceTable } from './arsc'
 import type { ArscEntryRef, ArscTable } from './arsc'
 
-// 位图扫描：APK 里任何位置的 PNG/WebP/JPG 都算候选
-const BITMAP_RE = /\.(png|webp|jpg|jpeg)$/i
+// 位图扫描：APK 里任何位置的 PNG/WebP/JPG/GIF/BMP 都算候选
+const BITMAP_RE = /\.(png|webp|jpg|jpeg|gif|bmp)$/i
 
 // 文件名关键词权重
 const KEYWORD_SCORE: Array<[RegExp, number]> = [
@@ -43,6 +43,8 @@ function mimeFromName(name: string): string {
   if (lower.endsWith('.png')) return 'image/png'
   if (lower.endsWith('.webp')) return 'image/webp'
   if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg'
+  if (lower.endsWith('.gif')) return 'image/gif'
+  if (lower.endsWith('.bmp')) return 'image/bmp'
   return 'application/octet-stream'
 }
 
@@ -271,14 +273,14 @@ async function extractManifestIcons(
   return icons
 }
 
+// 按路径去重（同一图片的不同密度/目录副本都保留展示），避免逐字节 O(n²) 比较
 function dedupeIcons(icons: AppIcon[]): AppIcon[] {
+  const seen = new Set<string>()
   const result: AppIcon[] = []
   for (const icon of icons) {
-    const duplicate = result.some((existing) => (
-      existing.path === icon.path
-      || (existing.bytes.length === icon.bytes.length && existing.bytes.every((byte, i) => byte === icon.bytes[i]))
-    ))
-    if (!duplicate) result.push(icon)
+    if (seen.has(icon.path)) continue
+    seen.add(icon.path)
+    result.push(icon)
   }
   return result
 }
@@ -342,20 +344,15 @@ export async function parseApk(file: File): Promise<ParsedApp> {
   }
   const manifestIcons = await extractManifestIcons(zip, resourceTable, manifestRefs)
 
-  // 1) 扫描所有位图文件
+  // 1) 扫描 APK 内所有位图文件（含 assets/ 等非 res/ 位置，覆盖 app 内全部图片）
   const bitmapPaths: string[] = []
   zip.forEach((relativePath, zipEntry) => {
     if (zipEntry.dir) return
     if (!BITMAP_RE.test(relativePath)) return
-    // 排除 res/ 以外的非资源图片（如 assets/ 里的截图等），除非 res/ 里没有
     bitmapPaths.push(relativePath)
   })
 
-  // 优先 res/ 目录下的位图
-  const resBitmaps = bitmapPaths.filter((p) => p.startsWith('res/'))
-  const candidates = resBitmaps.length > 0 ? resBitmaps : bitmapPaths
-
-  const withSize = await Promise.all(candidates.map(async (path) => {
+  const withSize = await Promise.all(bitmapPaths.map(async (path) => {
     const entry = zip.file(path)
     if (!entry) return null
     const bytes = new Uint8Array(await entry.async('arraybuffer'))
@@ -365,7 +362,7 @@ export async function parseApk(file: File): Promise<ParsedApp> {
   const valid = withSize.filter((c): c is NonNullable<typeof c> => c !== null)
   valid.sort((a, b) => b.score - a.score)
 
-  const legacyIcons: AppIcon[] = valid.slice(0, 24).map((item) => ({
+  const legacyIcons: AppIcon[] = valid.map((item) => ({
     path: item.path,
     bytes: item.bytes,
     mime: mimeFromName(item.path),
@@ -437,16 +434,21 @@ export async function parseApk(file: File): Promise<ParsedApp> {
 
   }
 
-  const allIcons = dedupeIcons([...manifestIcons, ...legacyIcons]).slice(0, 24)
+  const allIcons = dedupeIcons([...manifestIcons, ...legacyIcons])
   if (allIcons.length === 0) {
     warnings.push('APK 中没有可提取的图标（无位图且 vector 渲染失败）')
   }
+
+  // 主图标：manifest 图标优先；没有时取 res/ 下评分最高的图片，避免 assets/ 里的大图被选为主图标
+  const icon = manifestIcons.length > 0
+    ? manifestIcons[0]
+    : allIcons.find((i) => i.path.startsWith('res/')) ?? allIcons[0]
 
   return {
     fileName: file.name,
     platform: 'android',
     info,
-    icon: allIcons[0],
+    icon,
     allIcons,
     warnings,
   }

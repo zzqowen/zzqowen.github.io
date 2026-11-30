@@ -385,7 +385,44 @@
   font-size: 12px;
 }
 
-/* ====== 其他图标网格 ====== */
+/* ====== 其他图标分组 ====== */
+.app-icon-groups {
+  display: grid;
+  gap: 8px;
+}
+
+.app-icon-group {
+  display: grid;
+  gap: 6px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+}
+
+.app-icon-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-icon-group-name {
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brand);
+  overflow-wrap: anywhere;
+}
+
+.app-icon-group-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #eef2ea;
+  color: #6d7a70;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
 .app-other-icons {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
