@@ -42,6 +42,8 @@ interface IconUrlEntry {
   path: string
   url: string
   size: number
+  width?: number
+  height?: number
 }
 
 interface IconGroup {
@@ -49,11 +51,30 @@ interface IconGroup {
   items: IconUrlEntry[]
 }
 
-// 按资源文件名（去掉扩展名和 "(rendered)" 后缀）分组，
-// 让同一图标的不同密度/目录副本归到一组
-function iconGroupKey(path: string): string {
-  const file = path.split('/').pop() ?? path
-  return file.replace(/\s*\(rendered\)$/, '').replace(/\.[a-z0-9]+$/i, '')
+// 按图片尺寸（取宽高较大值）分桶，组从大到小排列；解码失败的放最后
+const SIZE_BUCKETS: Array<{ label: string; min: number; max: number }> = [
+  { label: '≥ 2048 px', min: 2048, max: Infinity },
+  { label: '1024–2047 px', min: 1024, max: 2048 },
+  { label: '512–1023 px', min: 512, max: 1024 },
+  { label: '256–511 px', min: 256, max: 512 },
+  { label: '128–255 px', min: 128, max: 256 },
+  { label: '64–127 px', min: 64, max: 128 },
+  { label: '< 64 px', min: 0, max: 64 },
+]
+
+const UNKNOWN_SIZE_INDEX = SIZE_BUCKETS.length
+
+function imageMaxSide(entry: IconUrlEntry): number {
+  return Math.max(entry.width ?? 0, entry.height ?? 0)
+}
+
+function sizeBucketIndex(entry: IconUrlEntry): number {
+  const side = imageMaxSide(entry)
+  if (side === 0) return UNKNOWN_SIZE_INDEX
+  for (let i = 0; i < SIZE_BUCKETS.length; i++) {
+    if (side >= SIZE_BUCKETS[i].min && side < SIZE_BUCKETS[i].max) return i
+  }
+  return SIZE_BUCKETS.length - 1
 }
 
 // 小缩略图：右下角标注图片真实尺寸，点击放大查看
@@ -204,6 +225,8 @@ export default function AppParserTool() {
         path: icon.path,
         url: URL.createObjectURL(iconToBlob(icon)),
         size: icon.size,
+        width: icon.width,
+        height: icon.height,
       }))
       setAllIconUrls(entries)
       setNotice({ tone: 'success', key: 'app.noticeParsed' })
@@ -285,6 +308,8 @@ export default function AppParserTool() {
         path: icon.path,
         url: URL.createObjectURL(iconToBlob(icon)),
         size: icon.size,
+        width: icon.width,
+        height: icon.height,
       }))
       setAllIconUrls(entries)
       setNotice({ tone: 'success', key: 'app.noticeParsed' })
@@ -295,25 +320,20 @@ export default function AppParserTool() {
     }
   }
 
-  // 按图标名分组：ic_launcher 系列（启动图标）排最前，其余按数量降序；
-  // 组内按文件大小降序（近似密度从高到低）
+  // 按图片尺寸分桶（从大到小），组内按尺寸降序；无法解码尺寸的排最后
   const iconGroups = useMemo<IconGroup[]>(() => {
-    const buckets = new Map<string, IconUrlEntry[]>()
-    for (const entry of allIconUrls) {
-      const key = iconGroupKey(entry.path)
-      const bucket = buckets.get(key)
-      if (bucket) bucket.push(entry)
-      else buckets.set(key, [entry])
-    }
-    return [...buckets.entries()]
-      .map(([name, items]) => ({ name, items: [...items].sort((a, b) => b.size - a.size) }))
-      .sort((a, b) => {
-        const launcherRank = (g: IconGroup) => g.name.toLowerCase().startsWith('ic_launcher') ? 0 : 1
-        return launcherRank(a) - launcherRank(b)
-          || b.items.length - a.items.length
-          || a.name.localeCompare(b.name)
+    const buckets: IconUrlEntry[][] = Array.from({ length: UNKNOWN_SIZE_INDEX + 1 }, () => [])
+    for (const entry of allIconUrls) buckets[sizeBucketIndex(entry)].push(entry)
+    return buckets
+      .map((items, index) => {
+        if (items.length === 0) return null
+        const name = index === UNKNOWN_SIZE_INDEX
+          ? t('app.unknownSize')
+          : SIZE_BUCKETS[index].label
+        return { name, items: [...items].sort((a, b) => imageMaxSide(b) - imageMaxSide(a)) }
       })
-  }, [allIconUrls])
+      .filter((group): group is IconGroup => group !== null)
+  }, [allIconUrls, t])
 
   // 折叠时按组依次展示前 ICON_COLLAPSED_LIMIT 张
   const shownIconGroups = useMemo(() => {

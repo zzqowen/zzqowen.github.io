@@ -48,6 +48,18 @@ function mimeFromName(name: string): string {
   return 'application/octet-stream'
 }
 
+// 解码位图取真实宽高（用于按尺寸分组）；解码失败时返回空对象
+async function imageDimensions(bytes: Uint8Array, mime: string): Promise<{ width?: number; height?: number }> {
+  try {
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: mime }))
+    const dims = { width: bitmap.width, height: bitmap.height }
+    bitmap.close()
+    return dims
+  } catch {
+    return {}
+  }
+}
+
 function scorePath(path: string, size: number): number {
   let score = size
   for (const [re, w] of KEYWORD_SCORE) if (re.test(path)) score += w
@@ -249,7 +261,7 @@ async function extractManifestIcons(
         const file = zip.file(path)
         if (!file) continue
         const bytes = new Uint8Array(await file.async('arraybuffer'))
-        icons.push({ path, bytes, mime: mimeFromName(path), size: bytes.length })
+        icons.push({ path, bytes, mime: mimeFromName(path), size: bytes.length, ...(await imageDimensions(bytes, mimeFromName(path))) })
         resolved = true
         break
       } catch {
@@ -262,7 +274,7 @@ async function extractManifestIcons(
       try {
         const bytes = (await renderAdaptiveIcon(zip, path, table)) ?? (await renderVectorFile(zip, path))
         if (bytes && bytes.length > 100) {
-          icons.push({ path: `${path} (rendered)`, bytes, mime: 'image/png', size: bytes.length })
+          icons.push({ path: `${path} (rendered)`, bytes, mime: 'image/png', size: bytes.length, width: 512, height: 512 })
           break
         }
       } catch {
@@ -356,7 +368,7 @@ export async function parseApk(file: File): Promise<ParsedApp> {
     const entry = zip.file(path)
     if (!entry) return null
     const bytes = new Uint8Array(await entry.async('arraybuffer'))
-    return { path, bytes, size: bytes.length, score: scorePath(path, bytes.length) }
+    return { path, bytes, size: bytes.length, score: scorePath(path, bytes.length), ...(await imageDimensions(bytes, mimeFromName(path))) }
   }))
 
   const valid = withSize.filter((c): c is NonNullable<typeof c> => c !== null)
@@ -367,6 +379,8 @@ export async function parseApk(file: File): Promise<ParsedApp> {
     bytes: item.bytes,
     mime: mimeFromName(item.path),
     size: item.bytes.length,
+    width: item.width,
+    height: item.height,
   }))
 
   // 2) 如果没有位图图标，尝试 adaptive icon 渲染
@@ -396,6 +410,8 @@ export async function parseApk(file: File): Promise<ParsedApp> {
             bytes: pngBytes,
             mime: 'image/png',
             size: pngBytes.length,
+            width: 512,
+            height: 512,
           })
           rendered = true
           break
@@ -423,6 +439,8 @@ export async function parseApk(file: File): Promise<ParsedApp> {
               bytes: pngBytes,
               mime: 'image/png',
               size: pngBytes.length,
+              width: 512,
+              height: 512,
             })
             break
           }
