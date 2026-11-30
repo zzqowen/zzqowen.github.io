@@ -91,15 +91,20 @@ export default function Select<T extends string | number>({
       if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) return
       closeMenu(false)
     }
-    const handleViewportChange = () => closeMenu(false)
+    // 页面滚动或窗口变化时关闭；下拉列表自身滚动不触发
+    const handleScroll = (event: Event) => {
+      if (menuRef.current?.contains(event.target as Node)) return
+      closeMenu(false)
+    }
+    const handleResize = () => closeMenu(false)
 
     window.addEventListener('pointerdown', handlePointerDown, true)
-    window.addEventListener('scroll', handleViewportChange, true)
-    window.addEventListener('resize', handleViewportChange)
+    window.addEventListener('scroll', handleScroll, true)
+    window.addEventListener('resize', handleResize)
     return () => {
       window.removeEventListener('pointerdown', handlePointerDown, true)
-      window.removeEventListener('scroll', handleViewportChange, true)
-      window.removeEventListener('resize', handleViewportChange)
+      window.removeEventListener('scroll', handleScroll, true)
+      window.removeEventListener('resize', handleResize)
     }
   }, [closeMenu, open])
 
