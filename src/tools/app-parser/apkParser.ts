@@ -2,8 +2,11 @@ import JSZip from 'jszip'
 import { parseApkMeta, ApkParseError } from 'apk-meta-parser'
 import type { ApkMeta } from 'apk-meta-parser'
 import type { AndroidAppInfo, AppIcon, ParsedApp } from './types'
-import { parseAxml, findElements, getAttrString } from './axmlReader'
+import { parseAxml, findElements, getAttrString, parseManifestIconRefs } from './axmlReader'
+import type { ManifestIconRefs } from './axmlReader'
 import { parseVectorDrawable, renderVectorToCanvas, canvasToPngBytes } from './vectorRenderer'
+import { parseResourceTable } from './arsc'
+import type { ArscEntryRef, ArscTable } from './arsc'
 
 // 位图扫描：APK 里任何位置的 PNG/WebP/JPG 都算候选
 const BITMAP_RE = /\.(png|webp|jpg|jpeg)$/i
@@ -59,15 +62,14 @@ const ERROR_MAP: Record<string, { zh: string; code: string }> = {
   INCOMPLETE_MANIFEST: { zh: 'AndroidManifest.xml 缺少必需字段', code: 'app.errorBadManifest' },
 }
 
-// ---- Adaptive Icon 渲染 ----
+// ---- Manifest / Adaptive Icon 图标提取 ----
 
-/** 从 drawable 引用（@drawable/xxx）提取资源名 */
 function extractResourceName(ref: string): string | null {
-  const m = ref.match(/@(?:drawable|mipmap)\/(.+)/)
+  const m = ref.match(/^@(?:drawable|mipmap|raw)\/(.+)$/)
   return m ? m[1] : null
 }
 
-/** 在 ZIP 里按资源名查找文件（优先 XML，其次位图） */
+/** 资源表缺失时的旧式文件名回退。 */
 function findByResourceName(zip: JSZip, name: string): string[] {
   const results: string[] = []
   const lower = name.toLowerCase()
@@ -78,29 +80,47 @@ function findByResourceName(zip: JSZip, name: string): string[] {
       results.push(path)
     }
   })
-  // XML 优先（vector），然后按密度排序
-  return results.sort((a, b) => {
-    const aXml = a.endsWith('.xml') ? 0 : 1
-    const bXml = b.endsWith('.xml') ? 0 : 1
-    if (aXml !== bXml) return aXml - bXml
-    return scorePath(b, 0) - scorePath(a, 0)
-  })
+  return results.sort((a, b) => scorePath(b, 0) - scorePath(a, 0))
 }
 
-/** 从 ZIP 里读 XML 文件并解析 AXML */
+function resolveEntry(table: ArscTable | null, id?: number, raw?: string): ArscEntryRef | null {
+  if (!table) return null
+  const idMatch = raw?.match(/^@?0x([0-9a-f]{1,8})$/i)
+  const numericId = id ?? (idMatch ? parseInt(idMatch[1], 16) : undefined)
+  if (numericId !== undefined) return table.resolveId(numericId)
+
+  const refMatch = raw?.match(/^@([^/]+)\/(.+)$/)
+  if (!refMatch) return null
+  const typeId = table.typeNames.indexOf(refMatch[1]) + 1
+  const hits = table.findByName(refMatch[2])
+  const hit = hits.find((item) => item.typeId === typeId) ?? hits[0]
+  return hit ? { ...hit, name: refMatch[2] } : null
+}
+
+function resourcePaths(
+  zip: JSZip,
+  table: ArscTable | null,
+  entry: ArscEntryRef | null,
+  raw?: string,
+): string[] {
+  let paths = table && entry ? table.entryPaths(entry.typeId, entry.entryIndex) : []
+  if (paths.length === 0 && raw) {
+    const name = extractResourceName(raw)
+    if (name) paths = findByResourceName(zip, name)
+  }
+  return [...new Set(paths)].sort((a, b) => scorePath(b, 0) - scorePath(a, 0))
+}
+
 async function readAxmlFromZip(zip: JSZip, path: string) {
   const entry = zip.file(path)
   if (!entry) return null
   const bytes = new Uint8Array(await entry.async('arraybuffer'))
-  // 检查是否是 AXML（magic: 0x0003）
-  if (bytes.length >= 4 && bytes[0] === 0x03 && bytes[1] === 0x00) {
+  if (bytes.length >= 4 && (bytes[0] === 0x02 || bytes[0] === 0x03) && bytes[1] === 0x00) {
     return parseAxml(bytes)
   }
-  // 纯文本 XML（不太可能出现在编译后的 APK 里，但兜底）
   return null
 }
 
-/** 渲染 vector XML 到 PNG bytes */
 async function renderVectorFile(zip: JSZip, path: string, size = 512): Promise<Uint8Array | null> {
   const doc = await readAxmlFromZip(zip, path)
   if (!doc) return null
@@ -111,94 +131,156 @@ async function renderVectorFile(zip: JSZip, path: string, size = 512): Promise<U
   return canvasToPngBytes(canvas)
 }
 
-/** 从 adaptive icon XML 渲染完整图标 */
-async function renderAdaptiveIcon(zip: JSZip, xmlPath: string): Promise<Uint8Array | null> {
+function colorToCss(value: number): string {
+  const a = (value >>> 24) & 0xff
+  const r = (value >>> 16) & 0xff
+  const g = (value >>> 8) & 0xff
+  const b = value & 0xff
+  return a === 255 ? `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}` : `rgba(${r},${g},${b},${a / 255})`
+}
+
+function resolveColor(table: ArscTable | null, ref: string): string | null {
+  if (ref.startsWith('#')) {
+    if (/^#[0-9a-f]{8}$/i.test(ref)) return colorToCss(parseInt(ref.slice(1), 16))
+    return ref
+  }
+  const entry = resolveEntry(table, undefined, ref)
+  if (!table || !entry || table.typeNames[entry.typeId - 1] !== 'color') return null
+  const value = table.colorValue(entry.typeId, entry.entryIndex)
+  return value === null ? null : colorToCss(value)
+}
+
+async function drawImageBytes(
+  ctx: CanvasRenderingContext2D,
+  bytes: Uint8Array,
+  mime: string,
+  size: number,
+): Promise<void> {
+  const image = await createImageBitmap(new Blob([bytes], { type: mime }))
+  ctx.drawImage(image, 0, 0, size, size)
+  image.close()
+}
+
+async function drawResource(
+  ctx: CanvasRenderingContext2D,
+  zip: JSZip,
+  table: ArscTable | null,
+  ref: string,
+  size: number,
+): Promise<boolean> {
+  const color = resolveColor(table, ref)
+  if (color) {
+    ctx.fillStyle = color
+    ctx.fillRect(0, 0, size, size)
+    return true
+  }
+
+  const entry = resolveEntry(table, undefined, ref)
+  const paths = resourcePaths(zip, table, entry, ref)
+  for (const path of paths) {
+    try {
+      if (path.endsWith('.xml')) {
+        const bytes = await renderVectorFile(zip, path, size)
+        if (bytes) {
+          await drawImageBytes(ctx, bytes, 'image/png', size)
+          return true
+        }
+      } else if (BITMAP_RE.test(path)) {
+        const file = zip.file(path)
+        if (!file) continue
+        const bytes = new Uint8Array(await file.async('arraybuffer'))
+        await drawImageBytes(ctx, bytes, mimeFromName(path), size)
+        return true
+      }
+    } catch {
+      // 尝试下一配置或下一种 drawable 格式
+    }
+  }
+  return false
+}
+
+async function renderAdaptiveIcon(
+  zip: JSZip,
+  xmlPath: string,
+  table: ArscTable | null,
+): Promise<Uint8Array | null> {
   const doc = await readAxmlFromZip(zip, xmlPath)
   if (!doc) return null
-
   const bgEl = findElements(doc, 'background')[0]
   const fgEl = findElements(doc, 'foreground')[0]
+  if (!bgEl && !fgEl) return null
 
-  const bgRef = bgEl ? getAttrString(bgEl, 'drawable') : undefined
-  const fgRef = fgEl ? getAttrString(fgEl, 'drawable') : undefined
-
-  const SIZE = 512
+  const size = 512
   const canvas = document.createElement('canvas')
-  canvas.width = SIZE
-  canvas.height = SIZE
+  canvas.width = size
+  canvas.height = size
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
 
-  // 画背景
-  if (bgRef) {
-    if (bgRef.startsWith('@color/') || bgRef.startsWith('#')) {
-      // 颜色引用：尝试从 colors.xml 解析，失败用默认色
-      ctx.fillStyle = '#FFFFFF'
-      ctx.fillRect(0, 0, SIZE, SIZE)
-    } else {
-      const name = extractResourceName(bgRef)
-      if (name) {
-        const paths = findByResourceName(zip, name)
-        for (const p of paths) {
-          if (p.endsWith('.xml')) {
-            const bgDoc = await readAxmlFromZip(zip, p)
-            if (bgDoc) {
-              const vec = parseVectorDrawable(bgDoc)
-              if (vec) {
-                const bgCanvas = document.createElement('canvas')
-                renderVectorToCanvas(vec, bgCanvas, SIZE)
-                ctx.drawImage(bgCanvas, 0, 0)
-                break
-              }
-            }
-          } else {
-            // 位图背景
-            const entry = zip.file(p)
-            if (entry) {
-              const bytes = new Uint8Array(await entry.async('arraybuffer'))
-              const blob = new Blob([bytes], { type: mimeFromName(p) })
-              const img = await createImageBitmap(blob)
-              ctx.drawImage(img, 0, 0, SIZE, SIZE)
-              break
-            }
-          }
-        }
-      }
-    }
-  } else {
-    ctx.fillStyle = '#FFFFFF'
-    ctx.fillRect(0, 0, SIZE, SIZE)
-  }
-
-  // 画前景
-  if (fgRef) {
-    const name = extractResourceName(fgRef)
-    if (name) {
-      const paths = findByResourceName(zip, name)
-      for (const p of paths) {
-        if (p.endsWith('.xml')) {
-          const fgBytes = await renderVectorFile(zip, p, SIZE)
-          if (fgBytes) {
-            const blob = new Blob([fgBytes], { type: 'image/png' })
-            const img = await createImageBitmap(blob)
-            ctx.drawImage(img, 0, 0)
-            break
-          }
-        } else {
-          const entry = zip.file(p)
-          if (entry) {
-            const bytes = new Uint8Array(await entry.async('arraybuffer'))
-            const blob = new Blob([bytes], { type: mimeFromName(p) })
-            const img = await createImageBitmap(blob)
-            ctx.drawImage(img, 0, 0, SIZE, SIZE)
-            break
-          }
-        }
-      }
-    }
-  }
-
+  const bgRef = bgEl ? getAttrString(bgEl, 'drawable') : undefined
+  const fgRef = fgEl ? getAttrString(fgEl, 'drawable') : undefined
+  const bgDrawn = bgRef ? await drawResource(ctx, zip, table, bgRef, size) : false
+  const fgDrawn = fgRef ? await drawResource(ctx, zip, table, fgRef, size) : false
+  if (!bgDrawn && !fgDrawn) return null
   return canvasToPngBytes(canvas)
+}
+
+async function extractManifestIcons(
+  zip: JSZip,
+  table: ArscTable | null,
+  refs: ManifestIconRefs,
+): Promise<AppIcon[]> {
+  const icons: AppIcon[] = []
+  const requests = [
+    { id: refs.iconRef, raw: refs.iconRaw },
+    { id: refs.roundIconRef, raw: refs.roundIconRaw },
+  ]
+
+  for (const request of requests) {
+    const entry = resolveEntry(table, request.id, request.raw)
+    const paths = resourcePaths(zip, table, entry, request.raw)
+    let resolved = false
+
+    // 有位图时选最高密度；否则依次尝试 adaptive-icon / vector XML。
+    for (const path of paths.filter((p) => BITMAP_RE.test(p))) {
+      try {
+        const file = zip.file(path)
+        if (!file) continue
+        const bytes = new Uint8Array(await file.async('arraybuffer'))
+        icons.push({ path, bytes, mime: mimeFromName(path), size: bytes.length })
+        resolved = true
+        break
+      } catch {
+        // 尝试下一密度
+      }
+    }
+    if (resolved) continue
+
+    for (const path of paths.filter((p) => p.endsWith('.xml'))) {
+      try {
+        const bytes = (await renderAdaptiveIcon(zip, path, table)) ?? (await renderVectorFile(zip, path))
+        if (bytes && bytes.length > 100) {
+          icons.push({ path: `${path} (rendered)`, bytes, mime: 'image/png', size: bytes.length })
+          break
+        }
+      } catch {
+        // layer-list 等暂不支持的 XML 会落到下一配置或旧启发式
+      }
+    }
+  }
+  return icons
+}
+
+function dedupeIcons(icons: AppIcon[]): AppIcon[] {
+  const result: AppIcon[] = []
+  for (const icon of icons) {
+    const duplicate = result.some((existing) => (
+      existing.path === icon.path
+      || (existing.bytes.length === icon.bytes.length && existing.bytes.every((byte, i) => byte === icon.bytes[i]))
+    ))
+    if (!duplicate) result.push(icon)
+  }
+  return result
 }
 
 // ---- 主函数 ----
@@ -244,6 +326,22 @@ export async function parseApk(file: File): Promise<ParsedApp> {
   const arrayBuffer = await file.arrayBuffer()
   const zip = await JSZip.loadAsync(arrayBuffer)
 
+  let resourceTable: ArscTable | null = null
+  let manifestRefs: ManifestIconRefs = {}
+  try {
+    const manifest = zip.file('AndroidManifest.xml')
+    if (manifest) manifestRefs = parseManifestIconRefs(new Uint8Array(await manifest.async('arraybuffer')))
+  } catch {
+    // Manifest 引用解析失败时保留旧启发式
+  }
+  try {
+    const arsc = zip.file('resources.arsc')
+    if (arsc) resourceTable = parseResourceTable(new Uint8Array(await arsc.async('arraybuffer')))
+  } catch {
+    // resources.arsc 损坏时保留旧启发式
+  }
+  const manifestIcons = await extractManifestIcons(zip, resourceTable, manifestRefs)
+
   // 1) 扫描所有位图文件
   const bitmapPaths: string[] = []
   zip.forEach((relativePath, zipEntry) => {
@@ -267,7 +365,7 @@ export async function parseApk(file: File): Promise<ParsedApp> {
   const valid = withSize.filter((c): c is NonNullable<typeof c> => c !== null)
   valid.sort((a, b) => b.score - a.score)
 
-  const allIcons: AppIcon[] = valid.slice(0, 24).map((item) => ({
+  const legacyIcons: AppIcon[] = valid.slice(0, 24).map((item) => ({
     path: item.path,
     bytes: item.bytes,
     mime: mimeFromName(item.path),
@@ -275,7 +373,7 @@ export async function parseApk(file: File): Promise<ParsedApp> {
   }))
 
   // 2) 如果没有位图图标，尝试 adaptive icon 渲染
-  if (allIcons.length === 0) {
+  if (legacyIcons.length === 0) {
     const adaptiveXmlPaths: string[] = []
     zip.forEach((path, entry) => {
       if (entry.dir) return
@@ -294,9 +392,9 @@ export async function parseApk(file: File): Promise<ParsedApp> {
     let rendered = false
     for (const xmlPath of adaptiveXmlPaths) {
       try {
-        const pngBytes = await renderAdaptiveIcon(zip, xmlPath)
+        const pngBytes = await renderAdaptiveIcon(zip, xmlPath, resourceTable)
         if (pngBytes && pngBytes.length > 100) {
-          allIcons.push({
+          legacyIcons.push({
             path: `${xmlPath} (rendered)`,
             bytes: pngBytes,
             mime: 'image/png',
@@ -323,7 +421,7 @@ export async function parseApk(file: File): Promise<ParsedApp> {
         try {
           const pngBytes = await renderVectorFile(zip, vp)
           if (pngBytes && pngBytes.length > 100) {
-            allIcons.push({
+            legacyIcons.push({
               path: `${vp} (rendered)`,
               bytes: pngBytes,
               mime: 'image/png',
@@ -337,9 +435,11 @@ export async function parseApk(file: File): Promise<ParsedApp> {
       }
     }
 
-    if (allIcons.length === 0) {
-      warnings.push('APK 中没有可提取的图标（无位图且 vector 渲染失败）')
-    }
+  }
+
+  const allIcons = dedupeIcons([...manifestIcons, ...legacyIcons]).slice(0, 24)
+  if (allIcons.length === 0) {
+    warnings.push('APK 中没有可提取的图标（无位图且 vector 渲染失败）')
   }
 
   return {
