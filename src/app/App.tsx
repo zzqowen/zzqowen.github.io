@@ -4,6 +4,7 @@ import HomePage from '../pages/HomePage'
 import ModulePage from '../pages/ModulePage'
 import NotFoundPage from '../pages/NotFoundPage'
 import { getToolById } from '../tools/registry'
+import BackToTopButton from './BackToTopButton'
 import SiteHeader from './SiteHeader'
 import SiteFooter from './SiteFooter'
 
@@ -42,6 +43,7 @@ export default function App() {
         </Routes>
       </main>
       {isHome && <SiteFooter />}
+      <BackToTopButton />
     </div>
   )
 }
