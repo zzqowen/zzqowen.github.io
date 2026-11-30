@@ -506,8 +506,12 @@
   border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: 0 18px 60px rgba(0, 0, 0, 0.35);
-  cursor: default;
+  cursor: move;
+  user-select: none;
+  touch-action: none;
 }
+
+.app-lightbox-figure:active { cursor: grabbing; }
 
 .app-lightbox-figure img {
   max-width: 100%;
@@ -519,6 +523,8 @@
   transform-origin: center;
   transition: transform 120ms ease-out;
   will-change: transform;
+  position: relative;
+  z-index: 1;
 }
 
 .app-lightbox-caption {

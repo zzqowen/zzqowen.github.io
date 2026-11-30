@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ChangeEvent, DragEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ChangeEvent, DragEvent, PointerEvent as ReactPointerEvent } from 'react'
 import {
   AlertCircle,
   Download,
@@ -169,8 +169,30 @@ export default function AppParserTool() {
   const [expandedIcons, setExpandedIcons] = useState(false)
   const [lightbox, setLightbox] = useState<IconUrlEntry | null>(null)
   const [lightboxZoom, setLightboxZoom] = useState(1)
+  const [lightboxPan, setLightboxPan] = useState({ x: 0, y: 0 })
   const lightboxRef = useRef<HTMLDivElement>(null)
+  const lightboxFigureRef = useRef<HTMLElement>(null)
+  const lightboxImgRef = useRef<HTMLImageElement>(null)
+  const lightboxDragRef = useRef<{ startX: number; startY: number; baseX: number; baseY: number } | null>(null)
   const dragDepthRef = useRef(0)
+
+  // 拖拽平移范围限制：卡片保持在视口内，放大时允许在图片细节范围内额外移动
+  const clampLightboxPan = useCallback((x: number, y: number, zoomLevel: number) => {
+    const figure = lightboxFigureRef.current
+    const img = lightboxImgRef.current
+    if (!figure || !img) return { x, y }
+    const slack = 80
+    const cardX = Math.max(0, (window.innerWidth - figure.offsetWidth) / 2)
+    const cardY = Math.max(0, (window.innerHeight - figure.offsetHeight) / 2)
+    const extraX = Math.max(0, (img.offsetWidth * zoomLevel - window.innerWidth) / 2 + slack)
+    const extraY = Math.max(0, (img.offsetHeight * zoomLevel - window.innerHeight) / 2 + slack)
+    const maxX = cardX + extraX
+    const maxY = cardY + extraY
+    return {
+      x: Math.min(maxX, Math.max(-maxX, x)),
+      y: Math.min(maxY, Math.max(-maxY, y)),
+    }
+  }, [])
 
   // 按 Esc 关闭放大图
   useEffect(() => {
@@ -182,10 +204,16 @@ export default function AppParserTool() {
     return () => window.removeEventListener('keydown', onKey)
   }, [lightbox])
 
-  // 切换放大图时重置缩放
+  // 切换放大图时重置缩放与平移
   useEffect(() => {
     setLightboxZoom(1)
+    setLightboxPan({ x: 0, y: 0 })
   }, [lightbox])
+
+  // 缩放变化后重新约束平移范围
+  useEffect(() => {
+    setLightboxPan((pan) => clampLightboxPan(pan.x, pan.y, lightboxZoom))
+  }, [lightboxZoom, clampLightboxPan])
 
   // 放大图中鼠标滚轮缩放（非 passive 监听，阻止页面滚动）
   useEffect(() => {
@@ -202,6 +230,36 @@ export default function AppParserTool() {
     node.addEventListener('wheel', onWheel, { passive: false })
     return () => node.removeEventListener('wheel', onWheel)
   }, [lightbox])
+
+  // 拖拽移动放大弹窗 / 图片细节
+  const handleLightboxPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button !== 0) return
+    // 按钮上的按压不触发拖拽，保留正常点击行为
+    if ((event.target as HTMLElement).closest('button')) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    lightboxDragRef.current = {
+      startX: event.clientX,
+      startY: event.clientY,
+      baseX: lightboxPan.x,
+      baseY: lightboxPan.y,
+    }
+  }
+
+  const handleLightboxPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
+    const drag = lightboxDragRef.current
+    if (!drag) return
+    setLightboxPan(
+      clampLightboxPan(
+        drag.baseX + event.clientX - drag.startX,
+        drag.baseY + event.clientY - drag.startY,
+        lightboxZoom,
+      ),
+    )
+  }
+
+  const handleLightboxPointerEnd = () => {
+    lightboxDragRef.current = null
+  }
 
   // 清理 object URLs
   useEffect(() => {
@@ -572,8 +630,23 @@ export default function AppParserTool() {
 
       {lightbox && (
         <div ref={lightboxRef} className="app-lightbox" role="dialog" aria-modal="true" onClick={() => setLightbox(null)}>
-          <figure className="app-lightbox-figure" onClick={(e) => e.stopPropagation()}>
-            <img src={lightbox.url} alt={lightbox.path} style={{ transform: `scale(${lightboxZoom})` }} />
+          <figure
+            ref={lightboxFigureRef}
+            className="app-lightbox-figure"
+            style={{ transform: `translate(${lightboxPan.x}px, ${lightboxPan.y}px)` }}
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={handleLightboxPointerDown}
+            onPointerMove={handleLightboxPointerMove}
+            onPointerUp={handleLightboxPointerEnd}
+            onPointerCancel={handleLightboxPointerEnd}
+          >
+            <img
+              ref={lightboxImgRef}
+              src={lightbox.url}
+              alt={lightbox.path}
+              draggable={false}
+              style={{ transform: `scale(${lightboxZoom})` }}
+            />
             <figcaption className="app-lightbox-caption">
               <span className="app-lightbox-path" title={lightbox.path}>{lightbox.path}</span>
               <span className="app-lightbox-actions">
