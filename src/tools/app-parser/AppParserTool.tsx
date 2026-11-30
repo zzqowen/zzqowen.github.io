@@ -334,7 +334,8 @@ export default function AppParserTool() {
               <h3>{t('app.infoTitle')}</h3>
               {result.info.platform === 'android' ? (
                 <dl className="app-kv">
-                  {result.info.versionName && <><dt>{t('app.versionName')}</dt><dd>{result.info.versionName}{result.info.versionCode ? ` (${result.info.versionCode})` : ''}</dd></>}
+                  {result.info.versionName && <><dt>{t('app.versionName')}</dt><dd>{result.info.versionName}</dd></>}
+                  {result.info.versionCode && <><dt>{t('app.versionCode')}</dt><dd>{result.info.versionCode}</dd></>}
                   <dt>{t('app.apkSize')}</dt><dd>{formatBytes(file?.size ?? 0)}</dd>
                   {result.info.minSdkVersion && <><dt>{t('app.minSdk')}</dt><dd>{result.info.minSdkVersion}</dd></>}
                   {result.info.targetSdkVersion && <><dt>{t('app.targetSdk')}</dt><dd>{result.info.targetSdkVersion}</dd></>}
