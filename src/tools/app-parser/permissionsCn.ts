@@ -160,10 +160,49 @@ export const PERMISSIONS_I18N: Record<string, PermissionInfo> = {
   'android.permission.HARDWARE_TEST': { cn: '硬件测试', en: 'Hardware test', category: 'device' },
   'android.permission.CONFIGURE_WIFI_NETWORKS': { cn: '配置 Wi-Fi 网络', en: 'Configure Wi-Fi networks', category: 'network' },
 
-  // ====== 传感器 ======
+  // ====== 传感器 / 生物识别 ======
   'android.permission.BODY_SENSORS': { cn: '身体传感器（心率等）', en: 'Body sensors (heart rate, etc.)', category: 'sensor' },
   'android.permission.BODY_SENSORS_BACKGROUND': { cn: '后台身体传感器', en: 'Background body sensors', category: 'sensor' },
   'android.permission.ACTIVITY_RECOGNITION': { cn: '识别用户活动', en: 'Recognize user activity', category: 'sensor' },
+  'android.permission.USE_FINGERPRINT': { cn: '使用指纹', en: 'Use fingerprint', category: 'privacy' },
+  'android.permission.USE_BIOMETRIC': { cn: '使用生物识别', en: 'Use biometrics', category: 'privacy' },
+  'android.permission.USE_FACE': { cn: '使用面部识别', en: 'Use face recognition', category: 'privacy' },
+
+  // ====== 其他常见标准权限 ======
+  'android.permission.CLOSE_SYSTEM_DIALOGS': { cn: '关闭系统对话框', en: 'Close system dialogs', category: 'device' },
+  'android.permission.EXPAND_STATUS_BAR': { cn: '展开状态栏', en: 'Expand status bar', category: 'device' },
+  'android.permission.STATUS_BAR': { cn: '状态栏', en: 'Status bar', category: 'device' },
+  'android.permission.MODIFY_PHONE_STATE': { cn: '修改手机状态', en: 'Modify phone state', category: 'privacy' },
+  'android.permission.MOUNT_UNMOUNT_FILESYSTEMS': { cn: '挂载 / 卸载文件系统', en: 'Mount / unmount filesystems', category: 'storage' },
+  'android.permission.MOUNT_FORMAT_FILESYSTEMS': { cn: '格式化外部存储', en: 'Format external storage', category: 'storage' },
+  'android.permission.MANAGE_DOCUMENTS': { cn: '管理文档', en: 'Manage documents', category: 'storage' },
+  'android.permission.MANAGE_APP_TOKENS': { cn: '管理应用令牌', en: 'Manage app tokens', category: 'device' },
+  'android.permission.GET_INSTALLED_PACKAGES': { cn: '获取已安装应用', en: 'Get installed packages', category: 'device' },
+  'android.permission.CLEAR_APP_USER_DATA': { cn: '清除应用用户数据', en: 'Clear app user data', category: 'device' },
+  'android.permission.ACCESS_CHECKIN_PROPERTIES': { cn: '读取检查属性', en: 'Access check-in properties', category: 'device' },
+  'android.permission.SET_ACCOUNT_LIST': { cn: '设置账号列表', en: 'Set account list', category: 'privacy' },
+  'android.permission.WRITE_SECURE_SETTINGS': { cn: '修改安全设置', en: 'Modify secure settings', category: 'device' },
+  'android.permission.GRANT_RUNTIME_PERMISSIONS': { cn: '授予运行时权限', en: 'Grant runtime permissions', category: 'device' },
+  'android.permission.INSTALL_PACKAGES': { cn: '安装应用', en: 'Install packages', category: 'device' },
+  'android.permission.INSTALL_LOCATION_PROVIDER': { cn: '安装定位提供者', en: 'Install location provider', category: 'location' },
+  'android.permission.CHANGE_COMPONENT_ENABLED_STATE': { cn: '修改组件启用状态', en: 'Change component enabled state', category: 'device' },
+  'android.permission.FORCE_STOP_PACKAGES': { cn: '强制停止应用', en: 'Force stop apps', category: 'device' },
+  'android.permission.RETRIEVE_WINDOW_DATA': { cn: '读取窗口数据', en: 'Retrieve window data', category: 'device' },
+  'android.permission.PREVENT_SNAPSHOT': { cn: '防止截图', en: 'Prevent screenshot', category: 'device' },
+  'android.permission.RECEIVE_EMERGENCY_BROADCAST': { cn: '接收紧急广播', en: 'Receive emergency broadcast', category: 'comms' },
+  'android.permission.CAPTURE_VIDEO_OUTPUT': { cn: '截取视频输出', en: 'Capture video output', category: 'media' },
+  'android.permission.CAPTURE_AUDIO_OUTPUT': { cn: '截取音频输出', en: 'Capture audio output', category: 'privacy' },
+  'android.permission.SET_SCREEN_TIMEOUT': { cn: '设置息屏超时', en: 'Set screen timeout', category: 'device' },
+  'android.permission.BLUETOOTH_STACK': { cn: '蓝牙协议栈', en: 'Bluetooth stack', category: 'network' },
+  'android.permission.BLUETOOTH_PRIVILEGED': { cn: '特权蓝牙', en: 'Privileged Bluetooth', category: 'network' },
+  'android.permission.ACCESS_SURFACE_FLOINGER': { cn: '触摸输入（兼容）', en: 'Touch input (compat)', category: 'device' },
+  'android.permission.INJECT_EVENTS': { cn: '注入输入事件', en: 'Inject input events', category: 'device' },
+  'android.permission.MONITOR': { cn: '监控', en: 'Monitor', category: 'device' },
+  'android.permission.MANAGE_ACTIVITY_TASKS': { cn: '管理活动任务', en: 'Manage activity tasks', category: 'device' },
+  'android.permission.CHANGE_CACHE_PARTITION_SIZE': { cn: '修改缓存分区大小', en: 'Change cache partition size', category: 'storage' },
+  'android.permission.ACCESS_MOCK_LOCATION': { cn: '模拟位置（已废弃）', en: 'Mock location (deprecated)', category: 'location' },
+  'android.permission.LOCATION_HARDWARE': { cn: '访问定位硬件', en: 'Access location hardware', category: 'location' },
+  'android.permission.NETWORK': { cn: '网络', en: 'Network', category: 'network' },
 
   // ====== 应用签名 / 自定义权限占位 ======
   'android.permission.SIGNATURE': { cn: '同签名应用可见', en: 'Same-signature visibility', category: 'other' },
@@ -172,6 +211,10 @@ export const PERMISSIONS_I18N: Record<string, PermissionInfo> = {
 export function translatePermission(permission: string): PermissionInfo {
   const direct = PERMISSIONS_I18N[permission]
   if (direct) return direct
-  // 未收录 / 自定义权限：给出通用说明，原始名称由 UI 的等宽行展示
-  return { cn: '其他权限', en: 'Other permission', category: 'other' }
+  // 系统权限但未收录：通用说明，原始名称由 UI 的等宽行展示
+  if (permission.startsWith('android.permission.')) {
+    return { cn: '系统权限', en: 'System permission', category: 'other' }
+  }
+  // 应用 / 厂商自定义权限：由应用自行声明，官方无统一释义
+  return { cn: '自定义权限', en: 'Custom permission', category: 'other' }
 }
