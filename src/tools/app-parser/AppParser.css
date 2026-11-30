@@ -425,7 +425,7 @@
 
 .app-other-icons {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
   gap: 6px;
 }
 
@@ -515,6 +515,7 @@
   object-fit: contain;
   border-radius: 8px;
   background: var(--bg);
+  margin: 0 auto;
 }
 
 .app-lightbox-caption {
