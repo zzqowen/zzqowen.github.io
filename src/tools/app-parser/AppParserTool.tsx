@@ -158,7 +158,7 @@ function isIosInfo(info: AppInfo): info is IosAppInfo {
 }
 
 export default function AppParserTool() {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const [file, setFile] = useState<File | null>(null)
   const [result, setResult] = useState<ParsedApp | null>(null)
   const [iconUrl, setIconUrl] = useState<string | undefined>()
@@ -483,10 +483,12 @@ export default function AppParserTool() {
                 <h3>{t('app.permissionsTitle')}</h3>
                 <ul className="app-chip-list">
                   {result.info.permissions.map((p) => {
-                    const t = translatePermission(p)
+                    const perm = translatePermission(p)
+                    const desc = language === 'zh' ? perm.cn : perm.en
+                    const categoryLabel = t(`app.permCat.${perm.category}`)
                     return (
-                      <li key={p} title={`${p}\n${t.category}`}>
-                        <span className="app-chip-cn">{t.cn}</span>
+                      <li key={p} title={`${p}\n${categoryLabel}`}>
+                        <span className="app-chip-cn">{desc}</span>
                         <span className="app-chip-en">{p.replace(/^android\.permission\./, '')}</span>
                       </li>
                     )
