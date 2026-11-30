@@ -11,6 +11,7 @@ import {
   Trash2,
   Upload,
   WandSparkles,
+  X,
 } from 'lucide-react'
 import { parseApk } from './apkParser'
 import { parseIpa } from './ipaParser'
@@ -53,6 +54,33 @@ interface IconGroup {
 function iconGroupKey(path: string): string {
   const file = path.split('/').pop() ?? path
   return file.replace(/\s*\(rendered\)$/, '').replace(/\.[a-z0-9]+$/i, '')
+}
+
+// 小缩略图：右下角标注图片真实尺寸，点击放大查看
+function IconThumb({ entry, onZoom }: { entry: IconUrlEntry; onZoom: (entry: IconUrlEntry) => void }) {
+  const imgRef = useRef<HTMLImageElement | null>(null)
+  const [dims, setDims] = useState<string | null>(null)
+
+  useEffect(() => {
+    const img = imgRef.current
+    if (!img) return
+    const read = () => {
+      if (img.naturalWidth > 0) setDims(`${img.naturalWidth}×${img.naturalHeight}`)
+    }
+    if (img.complete) {
+      read()
+      return
+    }
+    img.addEventListener('load', read)
+    return () => img.removeEventListener('load', read)
+  }, [entry.url])
+
+  return (
+    <button type="button" className="app-icon-item" title={entry.path} onClick={() => onZoom(entry)}>
+      <img ref={imgRef} src={entry.url} alt="" loading="lazy" />
+      {dims && <span className="app-icon-dims">{dims}</span>}
+    </button>
+  )
 }
 
 const LOCALIZED_MESSAGES: Record<string, TranslationKey> = {
@@ -118,7 +146,18 @@ export default function AppParserTool() {
   const [isDragging, setIsDragging] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [expandedIcons, setExpandedIcons] = useState(false)
+  const [lightbox, setLightbox] = useState<IconUrlEntry | null>(null)
   const dragDepthRef = useRef(0)
+
+  // 按 Esc 关闭放大图
+  useEffect(() => {
+    if (!lightbox) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLightbox(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [lightbox])
 
   // 清理 object URLs
   useEffect(() => {
@@ -145,6 +184,7 @@ export default function AppParserTool() {
     }
 
     revokeAll()
+    setLightbox(null)
     setIconUrl(undefined)
     setAllIconUrls([])
     setResult(null)
@@ -206,6 +246,7 @@ export default function AppParserTool() {
 
   const clearResult = () => {
     revokeAll()
+    setLightbox(null)
     setIconUrl(undefined)
     setAllIconUrls([])
     setResult(null)
@@ -231,6 +272,7 @@ export default function AppParserTool() {
     if (!file) return
     setNotice(null)
     revokeAll()
+    setLightbox(null)
     setIconUrl(undefined)
     setAllIconUrls([])
     setResult(null)
@@ -454,9 +496,7 @@ export default function AppParserTool() {
                       </div>
                       <div className="app-other-icons">
                         {group.items.map((entry) => (
-                          <div key={entry.path} className="app-icon-item" title={entry.path}>
-                            <img src={entry.url} alt="" loading="lazy" />
-                          </div>
+                          <IconThumb key={entry.path} entry={entry} onZoom={setLightbox} />
                         ))}
                       </div>
                     </div>
@@ -482,6 +522,20 @@ export default function AppParserTool() {
         <div className="app-empty-state" role="status">
           <FileCode2 size={32} aria-hidden />
           <p>{t('app.emptyHint')}</p>
+        </div>
+      )}
+
+      {lightbox && (
+        <div className="app-lightbox" role="dialog" aria-modal="true" onClick={() => setLightbox(null)}>
+          <figure className="app-lightbox-figure" onClick={(e) => e.stopPropagation()}>
+            <img src={lightbox.url} alt={lightbox.path} />
+            <figcaption className="app-lightbox-caption">
+              <span className="app-lightbox-path" title={lightbox.path}>{lightbox.path}</span>
+              <button type="button" className="app-lightbox-close" onClick={() => setLightbox(null)} aria-label={t('app.lightboxClose')}>
+                <X size={15} aria-hidden />
+              </button>
+            </figcaption>
+          </figure>
         </div>
       )}
     </div>
