@@ -516,6 +516,9 @@
   border-radius: 8px;
   background: var(--bg);
   margin: 0 auto;
+  transform-origin: center;
+  transition: transform 120ms ease-out;
+  will-change: transform;
 }
 
 .app-lightbox-caption {
@@ -549,6 +552,25 @@
 }
 
 .app-lightbox-close:hover { background: var(--lime-soft); color: var(--brand); }
+
+.app-lightbox-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.app-lightbox-zoom {
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 11px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 4px 8px;
+  min-width: 44px;
+  text-align: center;
+}
 
 /* ====== 原始 JSON ====== */
 .app-raw {

@@ -168,6 +168,8 @@ export default function AppParserTool() {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [expandedIcons, setExpandedIcons] = useState(false)
   const [lightbox, setLightbox] = useState<IconUrlEntry | null>(null)
+  const [lightboxZoom, setLightboxZoom] = useState(1)
+  const lightboxRef = useRef<HTMLDivElement>(null)
   const dragDepthRef = useRef(0)
 
   // 按 Esc 关闭放大图
@@ -178,6 +180,27 @@ export default function AppParserTool() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
+  }, [lightbox])
+
+  // 切换放大图时重置缩放
+  useEffect(() => {
+    setLightboxZoom(1)
+  }, [lightbox])
+
+  // 放大图中鼠标滚轮缩放（非 passive 监听，阻止页面滚动）
+  useEffect(() => {
+    if (!lightbox) return
+    const node = lightboxRef.current
+    if (!node) return
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      setLightboxZoom((zoom) => {
+        const next = event.deltaY < 0 ? zoom * 1.15 : zoom / 1.15
+        return Math.min(8, Math.max(0.2, next))
+      })
+    }
+    node.addEventListener('wheel', onWheel, { passive: false })
+    return () => node.removeEventListener('wheel', onWheel)
   }, [lightbox])
 
   // 清理 object URLs
@@ -548,14 +571,17 @@ export default function AppParserTool() {
       )}
 
       {lightbox && (
-        <div className="app-lightbox" role="dialog" aria-modal="true" onClick={() => setLightbox(null)}>
+        <div ref={lightboxRef} className="app-lightbox" role="dialog" aria-modal="true" onClick={() => setLightbox(null)}>
           <figure className="app-lightbox-figure" onClick={(e) => e.stopPropagation()}>
-            <img src={lightbox.url} alt={lightbox.path} />
+            <img src={lightbox.url} alt={lightbox.path} style={{ transform: `scale(${lightboxZoom})` }} />
             <figcaption className="app-lightbox-caption">
               <span className="app-lightbox-path" title={lightbox.path}>{lightbox.path}</span>
-              <button type="button" className="app-lightbox-close" onClick={() => setLightbox(null)} aria-label={t('app.lightboxClose')}>
-                <X size={15} aria-hidden />
-              </button>
+              <span className="app-lightbox-actions">
+                <span className="app-lightbox-zoom">{Math.round(lightboxZoom * 100)}%</span>
+                <button type="button" className="app-lightbox-close" onClick={() => setLightbox(null)} aria-label={t('app.lightboxClose')}>
+                  <X size={15} aria-hidden />
+                </button>
+              </span>
             </figcaption>
           </figure>
         </div>
