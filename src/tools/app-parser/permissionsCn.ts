@@ -204,6 +204,64 @@ export const PERMISSIONS_I18N: Record<string, PermissionInfo> = {
   'android.permission.LOCATION_HARDWARE': { cn: '访问定位硬件', en: 'Access location hardware', category: 'location' },
   'android.permission.NETWORK': { cn: '网络', en: 'Network', category: 'network' },
 
+  // ====== 媒体 / 屏幕采集（Android 13+ 及以后） ======
+  'android.permission.READ_MEDIA_VISUAL_USER_SELECTED': { cn: '访问用户选择的照片和视频', en: 'Access user-selected photos and videos', category: 'media' },
+  'android.permission.MANAGE_MEDIA_PROJECTION': { cn: '管理屏幕投射', en: 'Manage media projection', category: 'media' },
+  'android.permission.PROJECT_MEDIA': { cn: '投射媒体', en: 'Project media', category: 'media' },
+  'android.permission.MEDIA_CONTENT_CONTROL': { cn: '控制媒体内容', en: 'Control media content', category: 'media' },
+  'android.permission.CAPTURE_AUDIO_HOTWORD': { cn: '热词语音捕获', en: 'Capture hotword audio', category: 'media' },
+  'android.permission.CAPTURE_MEDIA_OUTPUT': { cn: '捕获媒体输出', en: 'Capture media output', category: 'media' },
+  'android.permission.CAPTURE_SECURE_VIDEO_OUTPUT': { cn: '捕获安全视频输出', en: 'Capture secure video output', category: 'media' },
+  'android.permission.RECORD_BACKGROUND_AUDIO': { cn: '后台录音', en: 'Record audio in background', category: 'media' },
+  'android.permission.DETECT_SCREEN_CAPTURE': { cn: '检测截屏', en: 'Detect screen capture', category: 'media' },
+  'android.permission.DETECT_SCREEN_RECORDING': { cn: '检测录屏', en: 'Detect screen recording', category: 'media' },
+
+  // ====== 传感器 ======
+  'android.permission.HIGH_SAMPLING_RATE_SENSORS': { cn: '高频传感器采样', en: 'High sampling rate sensors', category: 'sensor' },
+
+  // ====== 通知 / 设备 ======
+  'android.permission.POST_PROMOTED_NOTIFICATIONS': { cn: '发送推广通知', en: 'Post promoted notifications', category: 'device' },
+  'android.permission.RUN_USER_INITIATED_JOBS': { cn: '运行用户触发的任务', en: 'Run user-initiated jobs', category: 'device' },
+  'android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED': { cn: '系统豁免前台服务', en: 'System-exempted foreground service', category: 'device' },
+  'android.permission.TRANSMIT_IR': { cn: '使用红外发射器', en: 'Transmit infrared', category: 'device' },
+  'android.permission.ASSOCIATE_COMPANION_DEVICES': { cn: '关联伴侣设备', en: 'Associate companion devices', category: 'device' },
+  'android.permission.REQUEST_COMPANION_RUN_IN_BACKGROUND': { cn: '伴侣应用后台运行', en: 'Companion app run in background', category: 'device' },
+  'android.permission.REQUEST_COMPANION_PROFILE_WATCH': { cn: '配置伴侣手表', en: 'Companion watch profile', category: 'device' },
+
+  // ====== 账户 / 凭据 ======
+  'android.permission.USE_CREDENTIALS': { cn: '使用账户凭据（已废弃）', en: 'Use account credentials (deprecated)', category: 'privacy' },
+  'android.permission.MANAGE_CREDENTIALS': { cn: '管理凭据', en: 'Manage credentials', category: 'privacy' },
+  'android.permission.CREDENTIAL_MANAGER_QUERY_CANDIDATE_CREDENTIALS': { cn: '查询候选凭据', en: 'Query candidate credentials', category: 'privacy' },
+  'android.permission.CREDENTIAL_MANAGER_SET_ALLOWED_PROVIDERS': { cn: '设置允许的凭据提供方', en: 'Set allowed credential providers', category: 'privacy' },
+  'android.permission.ACCOUNT_MANAGER': { cn: '账户管理', en: 'Account manager', category: 'privacy' },
+  'android.permission.AUTHENTICATE_ACCOUNTS': { cn: '账户认证（已废弃）', en: 'Authenticate accounts (deprecated)', category: 'privacy' },
+  'android.permission.GET_ACCOUNTS_PRIVILEGED': { cn: '特权读取账户', en: 'Read accounts (privileged)', category: 'privacy' },
+
+  // ====== 通话 / 短信 ======
+  'android.permission.READ_BASIC_PHONE_STATE': { cn: '读取基础电话状态', en: 'Read basic phone state', category: 'comms' },
+  'android.permission.READ_PRECISE_PHONE_STATE': { cn: '读取精确电话状态', en: 'Read precise phone state', category: 'comms' },
+  'android.permission.USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER': { cn: '使用设备标识进行 ICC 认证', en: 'ICC auth with device identifier', category: 'comms' },
+  'android.permission.ACCEPT_HANDOVER': { cn: '接受通话转接', en: 'Accept call handover', category: 'comms' },
+  'android.permission.MANAGE_OWN_CALLS': { cn: '管理自身通话', en: 'Manage own calls', category: 'comms' },
+  'android.permission.CALL_COMPANION_APP': { cn: '通话伴侣应用', en: 'Call companion app', category: 'comms' },
+  'android.permission.SEND_RESPOND_VIA_MESSAGE': { cn: '通过消息快捷回复', en: 'Respond via message', category: 'comms' },
+  'android.permission.READ_CELL_BROADCASTS': { cn: '读取小区广播', en: 'Read cell broadcasts', category: 'comms' },
+
+  // ====== 网络 / 广告服务 ======
+  'android.permission.ACCESS_LOCAL_NETWORK': { cn: '访问本地网络', en: 'Access local network', category: 'network' },
+  'android.permission.TETHER_PRIVILEGED': { cn: '特权网络共享', en: 'Privileged tethering', category: 'network' },
+  'android.permission.ACCESS_ADSERVICES_AD_ID': { cn: '访问广告 ID', en: 'Access advertising ID', category: 'privacy' },
+  'android.permission.ACCESS_ADSERVICES_ATTRIBUTION': { cn: '广告归因', en: 'Ad attribution', category: 'privacy' },
+  'android.permission.ACCESS_ADSERVICES_TOPICS': { cn: '广告主题', en: 'Ad topics', category: 'privacy' },
+  'com.google.android.gms.permission.AD_ID': { cn: 'Google 广告 ID', en: 'Google advertising ID', category: 'privacy' },
+  'com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE': { cn: '安装来源归因', en: 'Install referrer service', category: 'privacy' },
+  'com.google.android.c2dm.permission.RECEIVE': { cn: '接收推送消息（GCM/FCM）', en: 'Receive push messages (GCM/FCM)', category: 'network' },
+
+  // ====== 支付 / 应用商店 ======
+  'android.permission.BILLING': { cn: '应用内结算（旧）', en: 'In-app billing (legacy)', category: 'payment' },
+  'com.android.vending.BILLING': { cn: '应用内购买', en: 'In-app purchases', category: 'payment' },
+  'com.android.vending.CHECK_LICENSE': { cn: '检查应用许可', en: 'Check license', category: 'payment' },
+
   // ====== 应用签名 / 自定义权限占位 ======
   'android.permission.SIGNATURE': { cn: '同签名应用可见', en: 'Same-signature visibility', category: 'other' },
 }
