@@ -218,6 +218,7 @@ export default function JsonTool() {
             className="button button-secondary"
             type="button"
             disabled={!hasInput}
+            title={t('json.minifyHint')}
             onClick={() => handleProcess('minify')}
           >
             <Minimize2 size={16} />{t('json.minify')}
