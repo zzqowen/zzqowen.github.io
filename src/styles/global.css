@@ -721,7 +721,7 @@ select:focus-visible {
 }
 
 .tools-section {
-  padding-top: 76px;
+  padding-top: 26px;
   padding-bottom: 88px;
   border-top: 1px solid var(--line);
 }
@@ -762,7 +762,7 @@ select:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  margin-top: 32px;
+  margin-top: 0;
 }
 
 .search-box {
