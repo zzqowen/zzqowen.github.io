@@ -1,4 +1,4 @@
-import { AppWindow, Braces, Images, ScanLine } from 'lucide-react'
+import { AppWindow, Braces, Code2, Images, ScanLine } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { LocalizedText } from '../i18n/localize'
 
@@ -55,6 +55,17 @@ export const moduleRegistry: SiteModule[] = [
     icon: ScanLine,
     accent: 'lime',
     keywords: ['barcode', 'qrcode', '二维码', '条形码', '条码', 'qr', '生成', 'generator', '二维码图标', 'logo'],
+  },
+  {
+    id: 'code',
+    name: { zh: '代码开发', en: 'Code Dev' },
+    description: {
+      zh: '面向开发的实用小工具：文本对比、Markdown 预览、进制转换、UUID、加解密、正则、密码与图片 base64。',
+      en: 'Developer utilities: text diff, Markdown preview, base conversion, UUID, crypto, regex, passwords and image base64.',
+    },
+    icon: Code2,
+    accent: 'blue',
+    keywords: ['code', '代码', '开发', 'developer', 'diff', 'markdown', 'uuid', '加密', 'crypto', '正则', 'regex', '密码', 'password', 'base64', '进制', 'base'],
   },
 ]
 

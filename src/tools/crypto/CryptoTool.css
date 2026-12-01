@@ -1,0 +1,230 @@
+.crypto-tool {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+
+.crypto-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.crypto-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.crypto-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.crypto-tabs button.active {
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.crypto-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.crypto-notice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 43px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.crypto-notice > svg {
+  flex-shrink: 0;
+}
+
+.crypto-notice[data-tone="success"] {
+  color: var(--success);
+  background: var(--lime-soft);
+}
+
+.crypto-notice[data-tone="error"] {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.crypto-notice > span:first-of-type {
+  flex: 1;
+}
+
+.crypto-b64,
+.crypto-aes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.crypto-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.crypto-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  padding: 11px 15px;
+  border-bottom: 1px solid var(--line);
+}
+
+.crypto-panel-head > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.crypto-panel-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.crypto-mini {
+  min-height: 32px;
+  padding: 5px 9px;
+  gap: 5px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.crypto-editor {
+  display: block;
+  width: 100%;
+  min-height: 220px;
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  resize: vertical;
+  border: 0;
+  color: var(--ink);
+  background: var(--surface);
+  caret-color: var(--brand);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  word-break: break-all;
+}
+
+.crypto-editor::placeholder {
+  color: var(--soft);
+}
+
+.crypto-editor-readonly {
+  background: var(--bg);
+}
+
+.crypto-aes-fields {
+  display: flex;
+  gap: 8px;
+  padding: 12px 15px;
+  border-top: 1px solid var(--line);
+}
+
+.crypto-password {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  background: var(--bg);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.crypto-aes-meta {
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--line);
+}
+
+.crypto-aes-meta label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.crypto-aes-meta span {
+  color: var(--soft);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.crypto-privacy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--soft);
+  font-size: 10px;
+}
+
+.crypto-privacy svg {
+  color: var(--success);
+}
+
+@media (max-width: 760px) {
+  .crypto-b64,
+  .crypto-aes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crypto-editor {
+    min-height: 160px;
+  }
+}
+
+@media (max-width: 620px) {
+  .crypto-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .crypto-aes-fields {
+    flex-direction: column;
+  }
+}

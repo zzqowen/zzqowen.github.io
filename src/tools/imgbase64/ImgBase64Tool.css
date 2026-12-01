@@ -1,0 +1,249 @@
+.imgb64-tool {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+
+.imgb64-toolbar {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.imgb64-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.imgb64-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.imgb64-tabs button.active {
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.imgb64-notice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 43px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.imgb64-notice > svg {
+  flex-shrink: 0;
+}
+
+.imgb64-notice[data-tone="success"] {
+  color: var(--success);
+  background: var(--lime-soft);
+}
+
+.imgb64-notice[data-tone="error"] {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.imgb64-notice > span:first-of-type {
+  flex: 1;
+}
+
+.imgb64-flow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.imgb64-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.imgb64-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  padding: 11px 15px;
+  border-bottom: 1px solid var(--line);
+}
+
+.imgb64-panel-head > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.imgb64-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.imgb64-mini {
+  min-height: 32px;
+  padding: 5px 9px;
+  gap: 5px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.imgb64-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.imgb64-toggle input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--brand);
+}
+
+.imgb64-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  padding: 16px;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.imgb64-drop input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.imgb64-drop-hint {
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.imgb64-preview {
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: 6px;
+  object-fit: contain;
+}
+
+.imgb64-preview-center {
+  display: block;
+  margin: 16px auto;
+}
+
+.imgb64-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 9px 15px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.imgb64-meta span:last-child {
+  color: var(--soft);
+}
+
+.imgb64-editor {
+  display: block;
+  width: 100%;
+  min-height: 220px;
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  resize: vertical;
+  border: 0;
+  color: var(--ink);
+  background: var(--surface);
+  caret-color: var(--brand);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+.imgb64-editor::placeholder {
+  color: var(--soft);
+}
+
+.imgb64-empty {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 20px;
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.imgb64-privacy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--soft);
+  font-size: 10px;
+}
+
+.imgb64-privacy svg {
+  color: var(--success);
+}
+
+@media (max-width: 760px) {
+  .imgb64-flow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .imgb64-editor {
+    min-height: 150px;
+  }
+}

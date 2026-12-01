@@ -1,0 +1,245 @@
+.uuid-tool {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+
+.uuid-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.uuid-toolbar-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.uuid-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.uuid-notice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 43px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.uuid-notice > svg {
+  flex-shrink: 0;
+}
+
+.uuid-notice[data-tone="success"] {
+  color: var(--success);
+  background: var(--lime-soft);
+}
+
+.uuid-notice[data-tone="error"] {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.uuid-notice > span:first-of-type {
+  flex: 1;
+}
+
+.uuid-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--soft);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.uuid-shortcut kbd {
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--bg);
+  font-family: inherit;
+  font-size: 9px;
+}
+
+.uuid-options {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.uuid-options-head {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 11px 15px;
+  border-bottom: 1px solid var(--line);
+}
+
+.uuid-options-head h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.uuid-options-grid {
+  display: grid;
+  grid-template-columns: 120px 1fr 1fr;
+  gap: 14px;
+  padding: 15px;
+}
+
+.uuid-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.uuid-field > span {
+  color: var(--soft);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.uuid-field input {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  background: var(--bg);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.uuid-checks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-content: center;
+}
+
+.uuid-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.uuid-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand);
+}
+
+.uuid-results {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.uuid-results-head {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 10px 15px;
+  border-bottom: 1px solid var(--line);
+}
+
+.uuid-results-head h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.uuid-list {
+  display: grid;
+}
+
+.uuid-item {
+  display: grid;
+  grid-template-columns: 32px 1fr 40px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 15px;
+}
+
+.uuid-item + .uuid-item {
+  border-top: 1px solid var(--line);
+}
+
+.uuid-item-index {
+  color: var(--soft);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 11px;
+  text-align: right;
+  user-select: none;
+}
+
+.uuid-item-value {
+  color: var(--ink);
+  overflow-x: auto;
+  white-space: nowrap;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+}
+
+.uuid-item-copy {
+  min-height: 30px;
+  padding: 4px 7px;
+  justify-content: center;
+  border-radius: 7px;
+}
+
+.uuid-privacy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--soft);
+  font-size: 10px;
+}
+
+.uuid-privacy svg {
+  color: var(--success);
+}
+
+@media (max-width: 620px) {
+  .uuid-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .uuid-toolbar-actions .button {
+    flex: 1 1 auto;
+  }
+
+  .uuid-options-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
