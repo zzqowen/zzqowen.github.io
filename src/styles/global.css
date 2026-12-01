@@ -1397,8 +1397,22 @@ select:focus-visible {
 }
 
 .tool-page-topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   flex-shrink: 0;
-  padding: 14px 0;
+  padding: 14px 0 14px clamp(24px, 4vw, 72px);
+}
+
+.tool-page-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .back-btn {

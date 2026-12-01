@@ -37,6 +37,7 @@ export default function ModulePage() {
         <button className="back-btn" type="button" onClick={goBack} aria-label={t('module.back')}>
           <ArrowLeft size={18} />
         </button>
+        <h1 className="tool-page-title">{localize(activeTool.name, language)}</h1>
       </div>
 
       <div className="container tool-workspace">
