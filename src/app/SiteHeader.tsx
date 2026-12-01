@@ -1,8 +1,6 @@
 import { ArrowUpRight, Github, Languages } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import { useI18n } from '../i18n/context'
-import { localize } from '../i18n/localize'
-import { moduleRegistry } from '../modules/registry'
 
 export default function SiteHeader() {
   const { language, toggleLanguage, t } = useI18n()
@@ -23,11 +21,6 @@ export default function SiteHeader() {
 
         <nav className="header-nav" aria-label={t('nav.tools')}>
           <NavLink to="/" end className="nav-link">{t('nav.tools')}</NavLink>
-          {moduleRegistry.map((module) => (
-            <NavLink key={module.id} to={`/modules/${module.id}`} className="nav-link">
-              {localize(module.name, language)}
-            </NavLink>
-          ))}
           <span className="local-badge"><span />{t('nav.local')}</span>
         </nav>
 

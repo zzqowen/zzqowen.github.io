@@ -11,7 +11,6 @@ import {
   ShieldCheck,
   Sparkles,
   X,
-  Zap,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../i18n/context'
@@ -27,6 +26,20 @@ export default function HomePage() {
     () => filterModules(moduleRegistry, toolRegistry, query),
     [query],
   )
+
+  const keyword = query.trim().toLocaleLowerCase()
+
+  // 组内按工具级过滤：有搜索词时仅保留命中的工具，否则展示模块下全部工具
+  const visibleTools = (moduleId: string) => {
+    const tools = getToolsByModule(moduleId)
+    if (!keyword) return tools
+    return tools.filter((tool) =>
+      [tool.name.zh, tool.name.en, tool.description.zh, tool.description.en, ...tool.keywords]
+        .join(' ')
+        .toLocaleLowerCase()
+        .includes(keyword),
+    )
+  }
 
   useEffect(() => {
     document.title = t('home.pageTitle')
@@ -126,38 +139,47 @@ export default function HomePage() {
         </div>
 
         {filteredModules.length > 0 ? (
-          <div className="tool-grid">
-            {filteredModules.map((module, index) => {
-              const Icon = module.icon
-              const tools = getToolsByModule(module.id)
+          <>
+            <div className="tool-groups">
+              {filteredModules.map((module) => {
+                const tools = visibleTools(module.id)
+                if (tools.length === 0) return null
+                const ModuleIcon = module.icon
 
-              return (
-                <Link
-                  className="tool-card module-card"
-                  data-accent={module.accent}
-                  to={`/modules/${module.id}`}
-                  key={module.id}
-                >
-                  <div className="tool-card-top">
-                    <span className="tool-card-index">0{index + 1}</span>
-                    <span className="tool-card-icon"><Icon size={28} strokeWidth={1.7} /></span>
-                    <span className="tool-card-arrow"><ArrowRight size={20} /></span>
-                  </div>
-                  <div className="tool-card-body">
-                    <span className="tool-category">{t('home.toolCount', { count: tools.length })}</span>
-                    <h3>{localize(module.name, language)}</h3>
-                    <p>{localize(module.description, language)}</p>
-                    <div className="module-tags">
-                      {tools.map((tool) => <span key={tool.id}>{localize(tool.name, language)}</span>)}
+                return (
+                  <section className="tool-group" data-accent={module.accent} key={module.id}>
+                    <div className="tool-group-head">
+                      <span className="tool-group-icon"><ModuleIcon size={22} strokeWidth={1.7} /></span>
+                      <div className="tool-group-title">
+                        <h3>{localize(module.name, language)}</h3>
+                        <p>{localize(module.description, language)}</p>
+                      </div>
+                      <span className="tool-group-count">{t('home.toolCount', { count: tools.length })}</span>
                     </div>
-                  </div>
-                  <div className="tool-card-footer">
-                    <span>{t('home.enterModule')}</span>
-                    <span className="tool-card-tag"><Zap size={13} />{t('home.ready')}</span>
-                  </div>
-                </Link>
-              )
-            })}
+                    <div className="tool-group-grid">
+                      {tools.map((tool) => {
+                        const ToolIcon = tool.icon
+                        return (
+                          <Link
+                            className="tool-item"
+                            data-accent={tool.accent}
+                            to={`/modules/${module.id}/${tool.id}`}
+                            key={tool.id}
+                          >
+                            <span className="tool-item-icon"><ToolIcon size={21} strokeWidth={1.7} /></span>
+                            <div className="tool-item-body">
+                              <h4>{localize(tool.name, language)}</h4>
+                              <p>{localize(tool.description, language)}</p>
+                            </div>
+                            <span className="tool-item-arrow"><ArrowRight size={18} /></span>
+                          </Link>
+                        )
+                      })}
+                    </div>
+                  </section>
+                )
+              })}
+            </div>
             <div className="tool-card tool-card-coming" aria-label={t('home.modulesAria')}>
               <div className="coming-pattern" aria-hidden="true"><FileJson2 size={38} /><ImageIcon size={30} /></div>
               <div className="tool-card-body">
@@ -167,7 +189,7 @@ export default function HomePage() {
               </div>
               <span className="coming-label"><span />{t('home.comingLabel')}</span>
             </div>
-          </div>
+          </>
         ) : (
           <div className="empty-state">
             <SearchX size={34} />
