@@ -334,14 +334,14 @@ select:focus-visible {
 }
 
 .button-primary {
-  color: #0b1220;
-  background: var(--grad);
-  box-shadow: var(--grad-glow);
+  color: #fff;
+  background: var(--brand);
+  box-shadow: 0 8px 20px rgba(29, 71, 53, 0.15);
 }
 
 .button-primary:not(:disabled):hover {
-  filter: brightness(1.06);
-  box-shadow: 0 12px 34px rgba(99, 102, 241, 0.4);
+  background: var(--brand-hover);
+  box-shadow: 0 10px 25px rgba(29, 71, 53, 0.22);
   transform: translateY(-1px);
 }
 
