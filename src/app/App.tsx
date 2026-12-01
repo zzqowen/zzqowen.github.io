@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-do
 import HomePage from '../pages/HomePage'
 import ModulePage from '../pages/ModulePage'
 import NotFoundPage from '../pages/NotFoundPage'
+import ToolsLibraryPage from '../pages/ToolsLibraryPage'
 import { getToolById } from '../tools/registry'
 import BackToTopButton from './BackToTopButton'
 import SiteHeader from './SiteHeader'
@@ -37,6 +38,7 @@ export default function App() {
       <main>
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/library" element={<ToolsLibraryPage />} />
           <Route path="/modules/:moduleId" element={<ModulePage />} />
           <Route path="/modules/:moduleId/:toolId" element={<ModulePage />} />
           <Route path="/tools/:toolId" element={<LegacyToolRedirect />} />
