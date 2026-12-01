@@ -26,9 +26,9 @@ import {
   getUniqueFileName,
   isSupportedImageType,
   resolveOutputType,
-  shouldKeepOriginal,
 } from './imageUtils'
-import type { ImageMimeType, OutputFormat } from './imageUtils'
+import type { EncodeTarget, ImageMimeType, OutputMimeType } from './imageUtils'
+import { disposeImageCodec, encodeImage } from './imageCodec'
 import { useI18n } from '../../i18n/context'
 import type { TranslationKey } from '../../i18n/dictionary'
 import Select from '../../components/Select'
@@ -38,10 +38,11 @@ const MAX_FILE_COUNT = 20
 const MAX_FILE_SIZE = 20 * 1024 * 1024
 const MAX_TOTAL_SIZE = 100 * 1024 * 1024
 
-const FORMAT_LABELS: Record<ImageMimeType, string> = {
+const FORMAT_LABELS: Record<OutputMimeType, string> = {
   'image/jpeg': 'JPEG',
   'image/png': 'PNG',
   'image/webp': 'WebP',
+  'image/avif': 'AVIF',
 }
 
 interface Message {
@@ -78,7 +79,7 @@ function toErrorMessage(error: unknown): Message {
 }
 
 interface OutputSettings {
-  format: OutputFormat
+  format: EncodeTarget
   quality: number
   maxWidth: string
   maxHeight: string
@@ -89,7 +90,7 @@ interface ProcessedImage {
   blob: Blob
   url: string
   fileName: string
-  type: ImageMimeType
+  type: OutputMimeType
   width: number
   height: number
   keptOriginal?: boolean
@@ -109,11 +110,26 @@ interface ImageItem {
 }
 
 interface PreparedSettings {
-  format: OutputFormat
+  format: EncodeTarget
   quality: number
   maxWidth?: number
   maxHeight?: number
   keepAspectRatio: boolean
+}
+
+interface PreviewImageMeta {
+  url: string
+  format: string
+  width: number
+  height: number
+  size: number
+  keptOriginal?: boolean
+}
+
+interface PreviewInfo {
+  name: string
+  original: PreviewImageMeta
+  output?: PreviewImageMeta
 }
 
 function createId(): string {
@@ -143,7 +159,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   })
 }
 
-function canvasToBlob(canvas: HTMLCanvasElement, type: ImageMimeType, quality: number): Promise<Blob> {
+function canvasToBlob(canvas: HTMLCanvasElement, type: OutputMimeType, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
@@ -163,16 +179,16 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: ImageMimeType, quality: n
   })
 }
 
-async function convertImage(
+/** 老路径:浏览器 canvas 重编码,仅在 WASM worker 不可用时兜底。 */
+async function encodeViaCanvas(
   item: ImageItem,
   settings: PreparedSettings,
-  createObjectUrl: (blob: Blob) => string,
-  onProgress: (progress: number) => void,
-): Promise<ProcessedImage> {
-  const outputType = resolveOutputType(item.sourceType, settings.format)
+): Promise<{ blob: Blob; type: OutputMimeType; width: number; height: number }> {
+  // canvas 无法产出 AVIF,回退到 WebP
+  const requested = resolveOutputType(item.sourceType, settings.format)
+  const outputType: OutputMimeType = requested === 'image/avif' ? 'image/webp' : requested
   const dimensions = calculateOutputDimensions(item.width, item.height, settings)
   const image = await loadImage(item.previewUrl)
-  onProgress(40)
 
   const canvas = document.createElement('canvas')
   canvas.width = dimensions.width
@@ -187,27 +203,60 @@ async function convertImage(
     context.fillRect(0, 0, dimensions.width, dimensions.height)
   }
   context.drawImage(image, 0, 0, dimensions.width, dimensions.height)
-  onProgress(72)
 
   const blob = await canvasToBlob(canvas, outputType, settings.quality / 100)
   canvas.width = 0
   canvas.height = 0
-  onProgress(92)
+  return { blob, type: outputType, width: dimensions.width, height: dimensions.height }
+}
 
-  // 同格式同尺寸时，如果重新编码没有得到更小体积，直接保留原图，避免压缩后反而变大
-  if (shouldKeepOriginal(
-    item.file.size,
-    blob.size,
-    { width: item.width, height: item.height },
-    dimensions,
-    item.sourceType,
-    outputType,
-  )) {
+async function convertImage(
+  item: ImageItem,
+  settings: PreparedSettings,
+  createObjectUrl: (blob: Blob) => string,
+  onProgress: (progress: number) => void,
+): Promise<ProcessedImage> {
+  onProgress(24)
+  const sourceBytes = await item.file.arrayBuffer()
+  onProgress(52)
+
+  let encoded: { buffer: ArrayBuffer; mime: OutputMimeType; width: number; height: number }
+  try {
+    // 编码阶段(WASM)占 52%~88%;worker 逐候选完成后回传 percent,映射进该区间,进度条不再冻结
+    const result = await encodeImage(
+      {
+        buffer: sourceBytes,
+        sourceType: item.sourceType,
+        target: settings.format,
+        quality: settings.quality,
+        maxWidth: settings.maxWidth,
+        maxHeight: settings.maxHeight,
+        keepAspectRatio: settings.keepAspectRatio,
+      },
+      (percent) => onProgress(52 + Math.round((percent * (88 - 52)) / 100)),
+    )
+    encoded = { buffer: result.buffer, mime: result.mime, width: result.width, height: result.height }
+  } catch {
+    onProgress(60)
+    const fallback = await encodeViaCanvas(item, settings)
+    encoded = { buffer: await fallback.blob.arrayBuffer(), mime: fallback.type, width: fallback.width, height: fallback.height }
+  }
+  onProgress(88)
+
+  const encodedBlob = new Blob([encoded.buffer], { type: encoded.mime })
+
+  // 同格式同尺寸下重编码没有体积收益就保留原图,彻底避免"压缩反而更大":
+  // - auto 模式:候选里没挑出比原图更小的,直接用原图
+  // - 显式选了与源图相同的格式(如 PNG→PNG):重编码没变小则保留原图,不做无谓膨胀
+  const sameDimensions = encoded.width === item.width && encoded.height === item.height
+  const notSmaller = encodedBlob.size >= item.file.size
+  const sameFormat = encoded.mime === item.sourceType
+  if (sameDimensions && notSmaller && (settings.format === 'auto' || sameFormat)) {
     return {
       blob: item.file,
       url: createObjectUrl(item.file),
-      fileName: getOutputFileName(item.file.name, outputType),
-      type: outputType,
+      fileName: getOutputFileName(item.file.name, item.sourceType),
+      type: item.sourceType,
       width: item.width,
       height: item.height,
       keptOriginal: true,
@@ -215,12 +264,12 @@ async function convertImage(
   }
 
   return {
-    blob,
-    url: createObjectUrl(blob),
-    fileName: getOutputFileName(item.file.name, outputType),
-    type: outputType,
-    width: dimensions.width,
-    height: dimensions.height,
+    blob: encodedBlob,
+    url: createObjectUrl(encodedBlob),
+    fileName: getOutputFileName(item.file.name, encoded.mime),
+    type: encoded.mime,
+    width: encoded.width,
+    height: encoded.height,
   }
 }
 
@@ -248,7 +297,7 @@ export default function ImageTool() {
   const { language, t } = useI18n()
   const [items, setItems] = useState<ImageItem[]>([])
   const [settings, setSettings] = useState<OutputSettings>({
-    format: 'original',
+    format: 'image/jpeg',
     quality: 85,
     maxWidth: '',
     maxHeight: '',
@@ -261,6 +310,7 @@ export default function ImageTool() {
   const [isProcessing, setIsProcessing] = useState(false)
   const [isZipping, setIsZipping] = useState(false)
   const [zipProgress, setZipProgress] = useState(0)
+  const [preview, setPreview] = useState<PreviewInfo | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const dragDepthRef = useRef(0)
   const objectUrlsRef = useRef<Set<string>>(new Set())
@@ -280,8 +330,23 @@ export default function ImageTool() {
       processingRunRef.current += 1
       objectUrls.forEach((url) => URL.revokeObjectURL(url))
       objectUrls.clear()
+      disposeImageCodec()
     }
   }, [])
+
+  useEffect(() => {
+    if (!preview) return
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setPreview(null)
+    }
+    window.addEventListener('keydown', onKey)
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [preview])
 
   const createObjectUrl = (blob: Blob): string => {
     const url = URL.createObjectURL(blob)
@@ -384,6 +449,12 @@ export default function ImageTool() {
     dragDepthRef.current = 0
     setIsDragging(false)
     if (!isBusy) addFiles(Array.from(event.dataTransfer.files))
+  }
+
+  // 点击 dropzone => 打开图片选择器;拖拽也可放入
+  const handleDropzoneClick = (): void => {
+    if (isBusy) return
+    inputRef.current?.click()
   }
 
   const handleDragLeave = (event: DragEvent<HTMLDivElement>): void => {
@@ -552,6 +623,7 @@ export default function ImageTool() {
             onDragOver={(event) => { event.preventDefault() }}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
+            onClick={handleDropzoneClick}
           >
             <input
               ref={inputRef}
@@ -617,9 +689,35 @@ export default function ImageTool() {
                   return (
                     <li className="image-item" data-status={item.status} key={item.id}>
                       <div className="image-preview">
-                        {item.width > 0
-                          ? <img src={item.previewUrl} alt={t('image.thumbnailAlt', { name: item.file.name })} />
-                          : <FileImage size={31} strokeWidth={1.4} aria-label={t('image.readingImageAria')} />}
+                        {item.width > 0 ? (
+                          <button
+                            className="image-preview-zoom"
+                            type="button"
+                            onClick={() => setPreview({
+                              name: item.file.name,
+                              original: {
+                                url: item.previewUrl,
+                                format: FORMAT_LABELS[item.sourceType],
+                                width: item.width,
+                                height: item.height,
+                                size: item.file.size,
+                              },
+                              output: item.output ? {
+                                url: item.output.url,
+                                format: FORMAT_LABELS[item.output.type],
+                                width: item.output.width,
+                                height: item.output.height,
+                                size: item.output.blob.size,
+                                keptOriginal: item.output.keptOriginal,
+                              } : undefined,
+                            })}
+                            aria-label={item.output ? t('image.compareAria', { name: item.file.name }) : t('image.zoomInAria', { name: item.file.name })}
+                          >
+                            <img src={item.previewUrl} alt={t('image.thumbnailAlt', { name: item.file.name })} />
+                          </button>
+                        ) : (
+                          <FileImage size={31} strokeWidth={1.4} aria-label={t('image.readingImageAria')} />
+                        )}
                         <span>{FORMAT_LABELS[item.sourceType]}</span>
                       </div>
 
@@ -641,19 +739,22 @@ export default function ImageTool() {
                         </p>
 
                         {item.status === 'processing' && (
-                          <div className="image-progress-row">
-                            <div
-                              className="image-progress"
-                              role="progressbar"
-                              aria-label={t('image.progressAria', { name: item.file.name })}
-                              aria-valuemin={0}
-                              aria-valuemax={100}
-                              aria-valuenow={item.progress}
-                            >
-                              <span style={{ width: `${item.progress}%` }} />
+                          <>
+                            <div className="image-progress-row">
+                              <div
+                                className="image-progress"
+                                role="progressbar"
+                                aria-label={t('image.progressAria', { name: item.file.name })}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-valuenow={item.progress}
+                              >
+                                <span style={{ width: `${item.progress}%` }} />
+                              </div>
+                              <span>{item.progress}%</span>
                             </div>
-                            <span>{item.progress}%</span>
-                          </div>
+                            <p className="image-processing-hint" aria-live="polite">{t('image.processingHint')}</p>
+                          </>
                         )}
 
                         {item.error && <p className="image-item-error" role="alert">{t(item.error.key, item.error.vars)}</p>}
@@ -713,14 +814,14 @@ export default function ImageTool() {
           <fieldset className="image-settings-fields" disabled={isBusy}>
             <div className="image-field">
               <span className="image-field-label">{t('image.formatLabel')}</span>
-              <Select<OutputFormat>
+              <Select<EncodeTarget>
                 ariaLabel={t('image.formatLabel')}
                 value={settings.format}
                 options={[
-                  { value: 'original', label: t('image.formatOriginal') },
                   { value: 'image/jpeg', label: 'JPEG (.jpg)' },
-                  { value: 'image/png', label: 'PNG (.png)' },
                   { value: 'image/webp', label: 'WebP (.webp)' },
+                  { value: 'image/avif', label: 'AVIF (.avif)' },
+                  { value: 'image/png', label: 'PNG (.png)' },
                 ]}
                 onChange={(nextFormat) => updateSettings({ format: nextFormat })}
               />
@@ -835,6 +936,68 @@ export default function ImageTool() {
         <ImageIcon size={17} />
         <span>{t('image.bottomNote')}</span>
       </div>
+
+      {preview && (() => {
+        const out = preview.output
+        const pct = out ? getSizeChangePercent(preview.original.size, out.size) : 0
+        const changeLabel = out
+          ? (out.keptOriginal
+            ? t('image.sizeKeptOriginal')
+            : out.size === preview.original.size
+              ? t('image.sizeSame')
+              : pct === 0
+                ? t('image.sizeUnderOne')
+                : pct > 0
+                  ? t('image.sizeIncreased', { percent: pct })
+                  : t('image.sizeDecreased', { percent: Math.abs(pct) }))
+          : ''
+        return (
+          <div
+            className="image-lightbox"
+            role="dialog"
+            aria-modal="true"
+            aria-label={preview.name}
+            onClick={() => setPreview(null)}
+          >
+            <button
+              className="image-lightbox-close"
+              type="button"
+              aria-label={t('image.closePreviewAria')}
+              onClick={() => setPreview(null)}
+            >
+              <X size={20} />
+            </button>
+            {out ? (
+              <div className="image-compare" onClick={(event) => event.stopPropagation()}>
+                <h2 className="image-compare-title">{t('image.compareTitle')}</h2>
+                <div className="image-compare-grid">
+                  <figure className="image-compare-figure">
+                    <img src={preview.original.url} alt={`${preview.name} · ${t('image.originalLabel')}`} />
+                    <figcaption>
+                      <span>{t('image.originalLabel')}</span>
+                      <span className="image-compare-meta">
+                        {preview.original.format} · {preview.original.width} × {preview.original.height} · {formatBytes(preview.original.size)}
+                      </span>
+                    </figcaption>
+                  </figure>
+                  <figure className="image-compare-figure">
+                    <img src={out.url} alt={`${preview.name} · ${t('image.outputLabel', { format: out.format })}`} />
+                    <figcaption>
+                      <span>{t('image.outputLabel', { format: out.format })}</span>
+                      <span className="image-compare-meta">
+                        {out.width} × {out.height} · {formatBytes(out.size)}
+                      </span>
+                      <span className="image-compare-change" data-increased={out.size > preview.original.size}>{changeLabel}</span>
+                    </figcaption>
+                  </figure>
+                </div>
+              </div>
+            ) : (
+              <img src={preview.original.url} alt={preview.name} onClick={(event) => event.stopPropagation()} />
+            )}
+          </div>
+        )
+      })()}
     </div>
   )
 }

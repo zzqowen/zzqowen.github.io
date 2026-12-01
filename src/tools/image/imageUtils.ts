@@ -1,7 +1,15 @@
 export const SUPPORTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
 
 export type ImageMimeType = (typeof SUPPORTED_IMAGE_TYPES)[number]
-export type OutputFormat = 'original' | ImageMimeType
+
+/** 可编码输出到这些格式(AVIF 为新增的 WASM 编码器输出,不接收为输入) */
+export const OUTPUT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'] as const
+
+export type OutputMimeType = (typeof OUTPUT_IMAGE_TYPES)[number]
+
+/** 'auto' = 在 WebP / AVIF / JPEG 间挑体积最小的,保证"压缩不变大" */
+export type EncodeTarget = 'auto' | OutputMimeType
+export type OutputFormat = 'original' | EncodeTarget
 
 export interface Dimensions {
   width: number
@@ -14,27 +22,31 @@ export interface ResizeOptions {
   keepAspectRatio: boolean
 }
 
-const EXTENSIONS: Record<ImageMimeType, string> = {
+const EXTENSIONS: Record<OutputMimeType, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
+  'image/avif': 'avif',
 }
 
 export function isSupportedImageType(type: string): type is ImageMimeType {
   return (SUPPORTED_IMAGE_TYPES as readonly string[]).includes(type)
 }
 
-export function resolveOutputType(sourceType: string, format: OutputFormat): ImageMimeType {
-  if (format !== 'original') return format
-  if (isSupportedImageType(sourceType)) return sourceType
-  throw new Error('无法识别原始图片格式')
+export function resolveOutputType(sourceType: string, format: OutputFormat): OutputMimeType {
+  // 'auto' 交给编码器自选(在 worker 里挑最小),这里按原格式兜底
+  if (format === 'auto' || format === 'original') {
+    if (isSupportedImageType(sourceType)) return sourceType
+    throw new Error('无法识别原始图片格式')
+  }
+  return format
 }
 
-export function getExtension(type: ImageMimeType): string {
+export function getExtension(type: OutputMimeType): string {
   return EXTENSIONS[type]
 }
 
-export function getOutputFileName(originalName: string, outputType: ImageMimeType): string {
+export function getOutputFileName(originalName: string, outputType: OutputMimeType): string {
   const nameWithoutExtension = originalName.replace(/\.[^.]+$/, '').trim()
   const baseName = nameWithoutExtension || 'image'
   return `${baseName}-processed.${getExtension(outputType)}`
