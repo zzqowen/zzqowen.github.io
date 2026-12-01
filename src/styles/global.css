@@ -22,10 +22,44 @@
   --danger: #b6403a;
   --danger-soft: #fff0ed;
   --success: #26734c;
+  /* vibe 签名渐变（indigo → cyan → green） */
+  --grad: linear-gradient(120deg, #6366f1 0%, #22d3ee 55%, #34d399 100%);
+  --grad-soft: linear-gradient(120deg, rgba(99, 102, 241, 0.12), rgba(34, 211, 238, 0.12) 55%, rgba(52, 211, 153, 0.12));
+  --grad-glow: 0 10px 30px rgba(99, 102, 241, 0.28);
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, Menlo, monospace;
   --shadow: 0 18px 50px rgba(28, 46, 35, 0.08);
   --radius-lg: 24px;
   --radius-md: 16px;
   --radius-sm: 10px;
+}
+
+html {
+  background-color: var(--bg);
+}
+
+/* vibe 背景：细网格 + 双色柔光，置于内容之下、纯色底之上 */
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(29, 71, 53, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(29, 71, 53, 0.045) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(circle at 50% -10%, #000 30%, transparent 78%);
+  mask-image: radial-gradient(circle at 50% -10%, #000 30%, transparent 78%);
+}
+
+body::after {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(720px 420px at 15% -8%, rgba(99, 102, 241, 0.18), transparent 60%),
+    radial-gradient(760px 480px at 92% -4%, rgba(52, 211, 153, 0.22), transparent 62%),
+    radial-gradient(680px 420px at 50% 2%, rgba(34, 211, 238, 0.14), transparent 60%);
 }
 
 * {
@@ -41,9 +75,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background:
-    radial-gradient(circle at 7% 4%, rgba(217, 249, 157, 0.19), transparent 25rem),
-    var(--bg);
+  background: var(--bg);
 }
 
 button,
@@ -146,13 +178,14 @@ select:focus-visible {
   height: 31px;
   padding: 8px;
   border-radius: 9px;
-  background: var(--brand);
+  background: var(--grad);
+  box-shadow: var(--grad-glow);
   transform: rotate(-3deg);
 }
 
 .brand-mark span {
   display: block;
-  background: var(--lime);
+  background: #fff;
   border-radius: 1px;
 }
 
@@ -301,14 +334,14 @@ select:focus-visible {
 }
 
 .button-primary {
-  color: #fff;
-  background: var(--brand);
-  box-shadow: 0 8px 20px rgba(29, 71, 53, 0.15);
+  color: #0b1220;
+  background: var(--grad);
+  box-shadow: var(--grad-glow);
 }
 
 .button-primary:not(:disabled):hover {
-  background: var(--brand-hover);
-  box-shadow: 0 10px 25px rgba(29, 71, 53, 0.22);
+  filter: brightness(1.06);
+  box-shadow: 0 12px 34px rgba(99, 102, 241, 0.4);
   transform: translateY(-1px);
 }
 
@@ -387,7 +420,11 @@ select:focus-visible {
 .hero h1 > span {
   position: relative;
   z-index: 0;
-  color: var(--brand);
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
 }
 
 .hero h1 > span::after {
@@ -398,7 +435,7 @@ select:focus-visible {
   left: 2px;
   height: 17px;
   border-radius: 3px;
-  background: var(--lime);
+  background: var(--grad-soft);
   content: "";
   transform: rotate(-1.5deg);
 }
@@ -452,7 +489,7 @@ select:focus-visible {
 
 .hero-stats dt {
   color: #2b3d32;
-  font-family: "SFMono-Regular", Consolas, monospace;
+  font-family: var(--mono);
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.05em;
@@ -519,7 +556,7 @@ select:focus-visible {
   padding: 0 18px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   color: #a3b3a8;
-  font-family: "SFMono-Regular", Consolas, monospace;
+  font-family: var(--mono);
   font-size: 10px;
 }
 
@@ -553,7 +590,7 @@ select:focus-visible {
 .code-content {
   min-height: 250px;
   padding: 25px 22px 22px;
-  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: var(--mono);
   font-size: 12px;
   line-height: 2.05;
 }
@@ -586,7 +623,7 @@ select:focus-visible {
 
 .code-footer-meta {
   margin-left: auto;
-  font-family: monospace;
+  font-family: var(--mono);
 }
 
 .floating-card {
@@ -632,7 +669,7 @@ select:focus-visible {
 
 .floating-image small {
   color: var(--soft);
-  font-family: monospace;
+  font-family: var(--mono);
   font-size: 9px;
 }
 
@@ -668,7 +705,7 @@ select:focus-visible {
   top: 0;
   left: 7px;
   color: #738276;
-  font-family: monospace;
+  font-family: var(--mono);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -700,7 +737,7 @@ select:focus-visible {
   display: block;
   margin-bottom: 12px;
   color: #78877c;
-  font-family: "SFMono-Regular", Consolas, monospace;
+  font-family: var(--mono);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.13em;
@@ -743,8 +780,8 @@ select:focus-visible {
 }
 
 .search-box:focus-within {
-  border-color: #8caa93;
-  box-shadow: 0 0 0 3px rgba(69, 113, 81, 0.08);
+  border-color: #6366f1;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.14);
 }
 
 .search-box input {
@@ -882,7 +919,9 @@ select:focus-visible {
 
 .tool-card:not(.tool-card-coming):hover {
   border-color: #b8c6b7;
-  box-shadow: var(--shadow);
+  box-shadow:
+    0 22px 55px rgba(28, 46, 35, 0.1),
+    0 14px 44px rgba(99, 102, 241, 0.14);
   transform: translateY(-5px);
 }
 
@@ -899,7 +938,7 @@ select:focus-visible {
 
 .tool-card-index {
   color: #a3aba5;
-  font-family: monospace;
+  font-family: var(--mono);
   font-size: 10px;
 }
 
@@ -1025,7 +1064,7 @@ select:focus-visible {
   padding-top: 20px;
   border-top: 1px solid #e1e6dc;
   color: #9ba59a;
-  font-family: monospace;
+  font-family: var(--mono);
   font-size: 9px;
   letter-spacing: 0.09em;
 }
