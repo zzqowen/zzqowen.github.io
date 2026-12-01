@@ -43,15 +43,7 @@ export default function ToolsLibraryPage() {
 
   return (
     <div className="library-page">
-      <section className="tools-section container" aria-labelledby="tools-heading">
-        <div className="section-heading">
-          <div>
-            <span className="section-kicker">{t('home.modulesKicker')}</span>
-            <h2 id="tools-heading">{t('home.modulesTitle')}</h2>
-          </div>
-          <p>{t('home.modulesHint')}</p>
-        </div>
-
+      <section className="tools-section container">
         <div className="tool-filters">
           <label className="search-box">
             <Search size={19} aria-hidden="true" />
