@@ -886,14 +886,11 @@ select:focus-visible {
 .tool-groups {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 30px;
 }
 
 .tool-group {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.7);
-  padding: 16px;
+  /* 模块不再以卡片形式包裹，仅作为“标题 + 小卡片”的分组容器 */
 }
 
 .tool-group-head {
@@ -908,8 +905,8 @@ select:focus-visible {
   min-width: 0;
   flex: 1;
   margin: 0;
-  font-size: 17px;
-  font-weight: 780;
+  font-size: 18px;
+  font-weight: 800;
   letter-spacing: -0.02em;
 }
 

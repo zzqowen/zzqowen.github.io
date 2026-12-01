@@ -27,12 +27,12 @@ export const moduleRegistry: SiteModule[] = [
     id: 'image',
     name: { zh: '图片工具', en: 'Image Tools' },
     description: {
-      zh: '批量压缩图片，自由调整尺寸，并在 PNG、JPEG、WebP 间转换。',
-      en: 'Compress, resize and convert images between PNG, JPEG and WebP.',
+      zh: '批量压缩图片、调整尺寸，在 PNG、JPEG、WebP 间转换，并做图片与 base64 互转。',
+      en: 'Compress, resize and convert images between PNG, JPEG and WebP, and convert between images and base64.',
     },
     icon: Images,
     accent: 'blue',
-    keywords: ['image', '图片', '压缩', 'compress', '转换', 'convert', '缩放', 'resize', 'png', 'jpeg', 'webp'],
+    keywords: ['image', '图片', '压缩', 'compress', '转换', 'convert', '缩放', 'resize', 'png', 'jpeg', 'webp', 'base64'],
   },
   {
     id: 'app',
@@ -60,8 +60,8 @@ export const moduleRegistry: SiteModule[] = [
     id: 'code',
     name: { zh: '代码开发', en: 'Code Dev' },
     description: {
-      zh: '面向开发的实用小工具：文本对比、Markdown 预览、进制转换、UUID、加解密、正则、密码与图片 base64。',
-      en: 'Developer utilities: text diff, Markdown preview, base conversion, UUID, crypto, regex, passwords and image base64.',
+      zh: '面向开发的实用小工具：文本对比、Markdown 预览、进制转换、UUID、加解密、正则与密码生成。',
+      en: 'Developer utilities: text diff, Markdown preview, base conversion, UUID, crypto, regex and password generation.',
     },
     icon: Code2,
     accent: 'blue',

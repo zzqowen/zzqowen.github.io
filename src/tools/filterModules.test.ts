@@ -10,7 +10,7 @@ describe('filterModules', () => {
 
   it('命中模块名称时返回对应模块', () => {
     expect(filterModules(moduleRegistry, toolRegistry, 'JSON').map((item) => item.id)).toEqual(['json'])
-    expect(filterModules(moduleRegistry, toolRegistry, '图片').map((item) => item.id)).toEqual(['image', 'code'])
+    expect(filterModules(moduleRegistry, toolRegistry, '图片').map((item) => item.id)).toEqual(['image'])
   })
 
   it('通过模块内工具名称和关键词搜索', () => {

@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import {
   AppWindow,
+  ArrowLeftRight,
   Binary,
   Braces,
   FileText,
@@ -43,6 +44,20 @@ export const toolRegistry: ToolDefinition[] = [
     component: lazy(() => import('./diff/JsonDiffTool')),
     accent: 'amber',
     action: { zh: '开始对比', en: 'Compare' },
+  },
+  {
+    id: 'json-xml',
+    moduleId: 'json',
+    name: { zh: 'JSON / XML 互转', en: 'JSON ↔ XML' },
+    description: {
+      zh: '在 JSON 与 XML 间双向转换，支持自定义根节点，并可选解析数字与布尔。',
+      en: 'Convert between JSON and XML in both directions, with a custom root tag and optional number/boolean parsing.',
+    },
+    keywords: ['json', 'xml', '互转', 'convert', '转换', 'json-xml', 'xml-json', '根节点', 'root'],
+    icon: ArrowLeftRight,
+    component: lazy(() => import('./jsonxml/JsonXmlTool')),
+    accent: 'blue',
+    action: { zh: '开始转换', en: 'Convert' },
   },
   {
     id: 'image',
@@ -186,7 +201,7 @@ export const toolRegistry: ToolDefinition[] = [
   },
   {
     id: 'imgbase64',
-    moduleId: 'code',
+    moduleId: 'image',
     name: { zh: '图片 base64 互转', en: 'Image ↔ Base64' },
     description: {
       zh: '把图片转成 base64（可含 data URI 前缀）或将 base64 还原为图片，支持复制与下载。',

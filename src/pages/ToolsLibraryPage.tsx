@@ -1,13 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import {
-  Check,
-  FileJson2,
-  Image as ImageIcon,
-  Search,
-  SearchX,
-  ShieldCheck,
-  X,
-} from 'lucide-react'
+import { Search, SearchX, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../i18n/context'
 import { localize } from '../i18n/localize'
@@ -68,48 +60,37 @@ export default function ToolsLibraryPage() {
         </div>
 
         {filteredModules.length > 0 ? (
-          <>
-            <div className="tool-groups">
-              {filteredModules.map((module) => {
-                const tools = visibleTools(module.id)
-                if (tools.length === 0) return null
+          <div className="tool-groups">
+            {filteredModules.map((module) => {
+              const tools = visibleTools(module.id)
+              if (tools.length === 0) return null
 
-                return (
-                  <section className="tool-group" data-accent={module.accent} key={module.id}>
-                    <div className="tool-group-head">
-                      <h3 className="tool-group-name">{localize(module.name, language)}</h3>
-                      <span className="tool-group-count">{t('home.toolCount', { count: tools.length })}</span>
-                    </div>
-                    <div className="tool-group-grid">
-                      {tools.map((tool) => {
-                        const ToolIcon = tool.icon
-                        return (
-                          <Link
-                            className="tool-item"
-                            data-accent={tool.accent}
-                            to={`/modules/${module.id}/${tool.id}`}
-                            key={tool.id}
-                          >
-                            <span className="tool-item-icon"><ToolIcon size={18} strokeWidth={1.7} /></span>
-                            <span className="tool-item-name">{localize(tool.name, language)}</span>
-                          </Link>
-                        )
-                      })}
-                    </div>
-                  </section>
-                )
-              })}
-            </div>
-            <div className="tool-card tool-card-coming" aria-label={t('home.modulesAria')}>
-              <div className="coming-pattern" aria-hidden="true"><FileJson2 size={38} /><ImageIcon size={30} /></div>
-              <div className="tool-card-body">
-                <span className="tool-category">{t('home.comingKicker')}</span>
-                <h3>{t('home.comingTitle')}</h3>
-                <p>{t('home.comingDesc')}</p>
-              </div>
-              <span className="coming-label"><span />{t('home.comingLabel')}</span>
-            </div>
-          </>
+              return (
+                <section className="tool-group" data-accent={module.accent} key={module.id}>
+                  <div className="tool-group-head">
+                    <h3 className="tool-group-name">{localize(module.name, language)}</h3>
+                    <span className="tool-group-count">{t('home.toolCount', { count: tools.length })}</span>
+                  </div>
+                  <div className="tool-group-grid">
+                    {tools.map((tool) => {
+                      const ToolIcon = tool.icon
+                      return (
+                        <Link
+                          className="tool-item"
+                          data-accent={tool.accent}
+                          to={`/modules/${module.id}/${tool.id}`}
+                          key={tool.id}
+                        >
+                          <span className="tool-item-icon"><ToolIcon size={18} strokeWidth={1.7} /></span>
+                          <span className="tool-item-name">{localize(tool.name, language)}</span>
+                        </Link>
+                      )
+                    })}
+                  </div>
+                </section>
+              )
+            })}
+          </div>
         ) : (
           <div className="empty-state">
             <SearchX size={34} />
@@ -120,20 +101,6 @@ export default function ToolsLibraryPage() {
             </button>
           </div>
         )}
-      </section>
-
-      <section className="privacy-section container" aria-labelledby="privacy-heading">
-        <div className="privacy-icon"><ShieldCheck size={31} /></div>
-        <div className="privacy-copy">
-          <span className="section-kicker">{t('home.privacyKicker')}</span>
-          <h2 id="privacy-heading">{t('home.privacyTitle')}</h2>
-          <p>{t('home.privacyDesc')}</p>
-        </div>
-        <div className="privacy-points">
-          <span><Check size={15} />{t('home.privacyNoSignup')}</span>
-          <span><Check size={15} />{t('home.privacyNoUpload')}</span>
-          <span><Check size={15} />{t('home.privacyFree')}</span>
-        </div>
       </section>
     </div>
   )
