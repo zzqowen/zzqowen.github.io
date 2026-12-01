@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  ArrowRight,
   Check,
   FileJson2,
   Image as ImageIcon,
@@ -82,16 +81,11 @@ export default function ToolsLibraryPage() {
               {filteredModules.map((module) => {
                 const tools = visibleTools(module.id)
                 if (tools.length === 0) return null
-                const ModuleIcon = module.icon
 
                 return (
                   <section className="tool-group" data-accent={module.accent} key={module.id}>
                     <div className="tool-group-head">
-                      <span className="tool-group-icon"><ModuleIcon size={20} strokeWidth={1.7} /></span>
-                      <div className="tool-group-title">
-                        <h3>{localize(module.name, language)}</h3>
-                        <p>{localize(module.description, language)}</p>
-                      </div>
+                      <h3 className="tool-group-name">{localize(module.name, language)}</h3>
                       <span className="tool-group-count">{t('home.toolCount', { count: tools.length })}</span>
                     </div>
                     <div className="tool-group-grid">
@@ -105,11 +99,7 @@ export default function ToolsLibraryPage() {
                             key={tool.id}
                           >
                             <span className="tool-item-icon"><ToolIcon size={18} strokeWidth={1.7} /></span>
-                            <div className="tool-item-body">
-                              <h4>{localize(tool.name, language)}</h4>
-                              <p>{localize(tool.description, language)}</p>
-                            </div>
-                            <span className="tool-item-arrow"><ArrowRight size={16} /></span>
+                            <span className="tool-item-name">{localize(tool.name, language)}</span>
                           </Link>
                         )
                       })}
