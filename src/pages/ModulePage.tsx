@@ -35,7 +35,7 @@ export default function ModulePage() {
     <div className="tool-page">
       <div className="container tool-page-topbar">
         <button className="back-btn" type="button" onClick={goBack} aria-label={t('module.back')}>
-          <ArrowLeft size={18} />{t('module.back')}
+          <ArrowLeft size={18} />
         </button>
       </div>
 

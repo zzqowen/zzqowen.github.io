@@ -28,11 +28,12 @@ function LegacyToolRedirect() {
 export default function App() {
   const { pathname } = useLocation()
   const isHome = pathname === '/'
+  const isModulePage = pathname.startsWith('/modules/')
 
   return (
     <div className="app-shell">
       <ScrollManager />
-      <SiteHeader />
+      {!isModulePage && <SiteHeader />}
       <main>
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -42,8 +43,8 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
-      {isHome && <SiteFooter />}
-      <BackToTopButton />
+      {!isModulePage && isHome && <SiteFooter />}
+      {!isModulePage && <BackToTopButton />}
     </div>
   )
 }

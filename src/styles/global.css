@@ -1392,26 +1392,26 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-height: calc(100vh - 78px);
+  min-height: 100vh;
   padding-bottom: 40px;
 }
 
 .tool-page-topbar {
   flex-shrink: 0;
-  padding: 16px 0;
+  padding: 14px 0;
 }
 
 .back-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 14px;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
   cursor: pointer;
   transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
