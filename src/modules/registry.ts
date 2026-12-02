@@ -38,12 +38,12 @@ export const moduleRegistry: SiteModule[] = [
     id: 'video',
     name: { zh: '视频工具', en: 'Video Tools' },
     description: {
-      zh: '本地播放视频、转码为 MP4，以及按分辨率与质量压缩视频体积。',
-      en: 'Play videos locally, transcode them to MP4, and compress their size by resolution and quality.',
+      zh: '本地播放视频，并查看时长、分辨率与文件大小等信息。',
+      en: 'Play videos locally and inspect their duration, resolution and file size.',
     },
     icon: Clapperboard,
     accent: 'amber',
-    keywords: ['video', '视频', '播放', 'play', '转换', 'convert', '压缩', 'compress', 'mp4', '转码', 'transcode'],
+    keywords: ['video', '视频', '播放', 'play', 'mp4', '时长', 'resolution', '分辨率'],
   },
   {
     id: 'app',

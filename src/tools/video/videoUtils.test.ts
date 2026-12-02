@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  AUDIO_BITRATE_K,
-  buildTranscodeArgs,
-  formatBytes,
-  formatDuration,
-  getOutputName,
-  isVideoType,
-  reductionPercent,
-} from './videoUtils'
+import { formatBytes, formatDuration, isVideoType } from './videoUtils'
 
 describe('isVideoType', () => {
   it('识别视频 MIME 类型', () => {
@@ -51,64 +43,5 @@ describe('formatDuration', () => {
   it('处理非法输入', () => {
     expect(formatDuration(-1)).toBe('0:00')
     expect(formatDuration(Number.NaN)).toBe('0:00')
-  })
-})
-
-describe('reductionPercent', () => {
-  it('计算降幅', () => {
-    expect(reductionPercent(1000, 500)).toBe(50)
-    expect(reductionPercent(1000, 900)).toBe(10)
-  })
-
-  it('未变小时返回 0', () => {
-    expect(reductionPercent(1000, 1000)).toBe(0)
-    expect(reductionPercent(1000, 1200)).toBe(0)
-    expect(reductionPercent(0, 100)).toBe(0)
-  })
-})
-
-describe('getOutputName', () => {
-  it('替换扩展名为 mp4', () => {
-    expect(getOutputName('movie.mkv')).toBe('movie-mp4.mp4')
-    expect(getOutputName('clip.MOV')).toBe('clip-mp4.mp4')
-    expect(getOutputName('noext')).toBe('noext-mp4.mp4')
-  })
-})
-
-describe('buildTranscodeArgs', () => {
-  it('保留音频且 maxWidth 为 null（转换）时输出 AAC、不缩放', () => {
-    expect(buildTranscodeArgs({ crf: 23, keepAudio: true, maxWidth: null, originalWidth: 1920 })).toEqual([
-      '-vcodec', 'libx264',
-      '-pix_fmt', 'yuv420p',
-      '-crf', '23',
-      '-preset', 'veryfast',
-      '-acodec', 'aac',
-      '-b:a', `${AUDIO_BITRATE_K}k`,
-    ])
-  })
-
-  it('去除音频时追加 -an', () => {
-    const args = buildTranscodeArgs({ crf: 28, keepAudio: false, maxWidth: null, originalWidth: 1920 })
-    expect(args).toContain('-an')
-    expect(args).not.toContain('-acodec')
-  })
-
-  it('支持自定义音频码率', () => {
-    const args = buildTranscodeArgs({ crf: 18, keepAudio: true, audioBitrateK: 96, maxWidth: null, originalWidth: 1920 })
-    expect(args).toContain('-b:a')
-    expect(args).toContain('96k')
-  })
-
-  it('原始宽度不超过预设时不缩放', () => {
-    const args = buildTranscodeArgs({ crf: 26, keepAudio: false, maxWidth: 1280, originalWidth: 960 })
-    expect(args).not.toContain('-vf')
-    expect(args).toContain('-an')
-  })
-
-  it('原始宽度超过预设时按 maxWidth 缩放', () => {
-    const args = buildTranscodeArgs({ crf: 28, keepAudio: true, maxWidth: 854, originalWidth: 1920 })
-    expect(args).toContain('-vf')
-    const vfIndex = args.indexOf('-vf')
-    expect(args[vfIndex + 1]).toBe('scale=min(iw\\,854):-2')
   })
 })

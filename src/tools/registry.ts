@@ -5,7 +5,6 @@ import {
   Binary,
   Braces,
   FileText,
-  Film,
   GitCompare,
   Hash,
   Images,
@@ -89,20 +88,6 @@ export const toolRegistry: ToolDefinition[] = [
     component: lazy(() => import('./video/VideoPlayerTool')),
     accent: 'amber',
     action: { zh: '选择视频', en: 'Choose video' },
-  },
-  {
-    id: 'video-convert',
-    moduleId: 'video',
-    name: { zh: '视频转换与压缩', en: 'Video Convert & Compress' },
-    description: {
-      zh: '把视频转码为通用 MP4（H.264 + AAC），可按分辨率与质量缩小体积并显示降幅。',
-      en: 'Transcode a video into a compatible MP4 (H.264 + AAC), and shrink it by resolution and quality presets.',
-    },
-    keywords: ['video', '视频', '转换', 'convert', '压缩', 'compress', 'mp4', '转码', 'transcode', 'h264', 'aac', '分辨率', 'resolution', '体积'],
-    icon: Film,
-    component: lazy(() => import('./video/VideoTranscodeTool')),
-    accent: 'amber',
-    action: { zh: '开始处理', en: 'Process' },
   },
   {
     id: 'app-inspector',
