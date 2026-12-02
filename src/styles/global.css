@@ -1347,7 +1347,8 @@ select:focus-visible {
   align-items: center;
   gap: 14px;
   flex-shrink: 0;
-  padding: 14px 0 14px clamp(24px, 4vw, 72px);
+  /* 左右边距与 .container 的 padding-inline 保持一致，让右侧"回到首页"按钮与下方卡片右缘对齐 */
+  padding: 14px clamp(18px, 3.2vw, 56px) 14px clamp(24px, 4vw, 72px);
 }
 
 .tool-page-title {
@@ -1380,6 +1381,36 @@ select:focus-visible {
   border-color: var(--brand);
   box-shadow: 0 6px 16px rgba(29, 71, 53, 0.12);
   transform: translateX(-2px);
+}
+
+.tool-topbar-spacer {
+  flex: 1;
+}
+
+.home-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.home-btn:hover {
+  border-color: var(--brand);
+  box-shadow: 0 6px 16px rgba(29, 71, 53, 0.12);
+}
+
+.home-btn svg {
+  flex-shrink: 0;
 }
 
 .tool-workspace {

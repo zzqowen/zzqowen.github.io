@@ -1,0 +1,313 @@
+import { useEffect, useRef, useState } from 'react'
+import type { ChangeEvent } from 'react'
+import { CheckCircle2, CircleAlert, Eraser, Film, Maximize, Minimize, Pause, Play, ShieldCheck, Volume2, VolumeX } from 'lucide-react'
+import { useI18n } from '../../i18n/context'
+import type { TranslationKey } from '../../i18n/dictionary'
+import { probeVideo } from './probeVideo'
+import { formatBytes, formatDuration, isVideoType } from './videoUtils'
+import './videoShared.css'
+
+type NoticeTone = 'neutral' | 'success' | 'error'
+
+interface Notice {
+  tone: NoticeTone
+  key: TranslationKey
+  vars?: Record<string, string | number>
+}
+
+export default function VideoPlayerTool() {
+  const { t } = useI18n()
+  const [notice, setNotice] = useState<Notice>({ tone: 'neutral', key: 'vplayer.noticeInitial' })
+  const [fileName, setFileName] = useState('')
+  const [fileSize, setFileSize] = useState(0)
+  const [url, setUrl] = useState('')
+  const [meta, setMeta] = useState<{ width: number; height: number; duration: number } | null>(null)
+  const [controlsVisible, setControlsVisible] = useState(true)
+  const [playing, setPlaying] = useState(false)
+  const [currentTime, setCurrentTime] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const [seekValue, setSeekValue] = useState(0)
+  const [seeking, setSeeking] = useState(false)
+  const [muted, setMuted] = useState(false)
+  const [fullscreen, setFullscreen] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const frameRef = useRef<HTMLDivElement>(null)
+  const hideTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [url])
+
+  useEffect(() => {
+    return () => {
+      if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current)
+    }
+  }, [])
+
+  // 自建控制条与左上角 HUD 共用 controlsVisible，二者严格同步显隐。
+  // 显隐逻辑：暂停时常显；播放中无鼠标操作 ~3s 后自动隐藏；鼠标移入/移动即显示并重置计时；
+  // 鼠标离开且仍在播放则隐藏。
+  function scheduleHide() {
+    if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current)
+    hideTimerRef.current = window.setTimeout(() => {
+      hideTimerRef.current = null
+      const v = videoRef.current
+      if (v && !v.paused) setControlsVisible(false)
+    }, 3000)
+  }
+
+  function showControls() {
+    setControlsVisible(true)
+    scheduleHide()
+  }
+
+  function hideControlsIfPlaying() {
+    if (hideTimerRef.current !== null) {
+      window.clearTimeout(hideTimerRef.current)
+      hideTimerRef.current = null
+    }
+    const v = videoRef.current
+    if (v && !v.paused) setControlsVisible(false)
+  }
+
+  function handleMouseLeave() {
+    hideControlsIfPlaying()
+  }
+
+  function togglePlay() {
+    const v = videoRef.current
+    if (!v) return
+    if (v.paused) void v.play()
+    else v.pause()
+  }
+
+  function handlePlay() {
+    setPlaying(true)
+    showControls()
+  }
+
+  function handlePause() {
+    if (hideTimerRef.current !== null) {
+      window.clearTimeout(hideTimerRef.current)
+      hideTimerRef.current = null
+    }
+    setPlaying(false)
+    setControlsVisible(true)
+  }
+
+  function handleTimeUpdate() {
+    const v = videoRef.current
+    if (!v) return
+    setCurrentTime(v.currentTime)
+    if (!seeking && v.duration) setSeekValue((v.currentTime / v.duration) * 100)
+  }
+
+  function handleLoadedMetadata() {
+    const v = videoRef.current
+    if (v) setDuration(v.duration || 0)
+  }
+
+  function handleSeek(e: ChangeEvent<HTMLInputElement>) {
+    const v = videoRef.current
+    if (!v || !duration) return
+    const pct = Number(e.target.value)
+    setSeeking(true)
+    setSeekValue(pct)
+    v.currentTime = (pct / 100) * duration
+  }
+
+  function handleSeeked() {
+    setSeeking(false)
+  }
+
+  function toggleMute() {
+    const v = videoRef.current
+    if (!v) return
+    v.muted = !v.muted
+    setMuted(v.muted)
+  }
+
+  function toggleFullscreen() {
+    const el = frameRef.current
+    if (!el) return
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void el.requestFullscreen()
+  }
+
+  useEffect(() => {
+    const onFullscreen = () => setFullscreen(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', onFullscreen)
+    return () => document.removeEventListener('fullscreenchange', onFullscreen)
+  }, [])
+
+  async function handleFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    if (!file) return
+    if (!isVideoType(file.type)) {
+      setNotice({ tone: 'error', key: 'video.errorNotVideo' })
+      return
+    }
+    const nextUrl = URL.createObjectURL(file)
+    setUrl(nextUrl)
+    setFileName(file.name)
+    setFileSize(file.size)
+    setMeta(null)
+    setControlsVisible(true)
+    setPlaying(false)
+    setCurrentTime(0)
+    setDuration(0)
+    setSeekValue(0)
+    setSeeking(false)
+    setMuted(false)
+    setNotice({ tone: 'success', key: 'vplayer.noticeLoaded', vars: { name: file.name } })
+    try {
+      setMeta(await probeVideo(file))
+    } catch {
+      setMeta(null)
+    }
+  }
+
+  function reset() {
+    if (fileInputRef.current) fileInputRef.current.value = ''
+    setUrl('')
+    setFileName('')
+    setFileSize(0)
+    setMeta(null)
+    setPlaying(false)
+    setCurrentTime(0)
+    setDuration(0)
+    setSeekValue(0)
+    setSeeking(false)
+    setControlsVisible(true)
+    setNotice({ tone: 'neutral', key: 'vplayer.noticeCleared' })
+  }
+
+  return (
+    <div className="vid-tool">
+      <div className="vid-notice" data-tone={notice.tone} role="status" aria-live="polite" aria-atomic="true">
+        {notice.tone === 'success'
+          ? <CheckCircle2 size={16} />
+          : notice.tone === 'error'
+            ? <CircleAlert size={16} />
+            : <Film size={16} />}
+        <span>{t(notice.key, notice.vars)}</span>
+      </div>
+
+      <label className="vid-drop" data-loaded={!!url} htmlFor="vplayer-file">
+        <input
+          ref={fileInputRef}
+          id="vplayer-file"
+          type="file"
+          accept="video/*"
+          onChange={handleFile}
+          aria-label={t('video.selectAria')}
+        />
+        <span className="vid-drop-title"><Film size={16} />{t('video.dropTitle')}</span>
+        <p className="vid-drop-hint">{t('video.dropHint')}</p>
+        {fileName && (
+          <p className="vid-filemeta">
+            <span className="vid-filemeta-name">{fileName}</span>
+            <span className="vid-filemeta-sub">{formatBytes(fileSize)}</span>
+          </p>
+        )}
+      </label>
+
+      <div
+        className="vid-video-wrap"
+        onMouseEnter={() => {
+          if (url) showControls()
+        }}
+        onMouseMove={() => {
+          if (url) showControls()
+        }}
+        onMouseLeave={handleMouseLeave}
+      >
+        {url ? (
+          <div className="vid-video-frame" ref={frameRef}>
+            <video
+              ref={videoRef}
+              className="vid-video"
+              src={url}
+              onPlay={handlePlay}
+              onPause={handlePause}
+              onTimeUpdate={handleTimeUpdate}
+              onLoadedMetadata={handleLoadedMetadata}
+              onSeeked={handleSeeked}
+              onEnded={handlePause}
+              onClick={togglePlay}
+              aria-label={t('vplayer.videoAria')}
+            />
+            <div className="vid-hud" data-visible={controlsVisible} aria-hidden={!controlsVisible}>
+              <span className="vid-hud-title">{fileName}</span>
+              {meta && <span className="vid-hud-res">{meta.width}×{meta.height}</span>}
+            </div>
+            <div className="vid-controls" data-visible={controlsVisible} aria-hidden={!controlsVisible}>
+              <input
+                className="vid-seek"
+                type="range"
+                min={0}
+                max={100}
+                step={0.1}
+                value={seekValue}
+                onChange={handleSeek}
+                disabled={!duration}
+                aria-label={t('vplayer.seekAria')}
+              />
+              <div className="vid-controls-row">
+                <button
+                  className="vid-ctrl-btn"
+                  type="button"
+                  onClick={togglePlay}
+                  aria-label={playing ? t('vplayer.pause') : t('vplayer.play')}
+                  title={playing ? t('vplayer.pause') : t('vplayer.play')}
+                >
+                  {playing ? <Pause size={16} /> : <Play size={16} />}
+                </button>
+                <span className="vid-ctrl-time">{formatDuration(currentTime)} / {formatDuration(duration)}</span>
+                <span className="vid-ctrl-spacer" />
+                <button
+                  className="vid-ctrl-btn"
+                  type="button"
+                  onClick={toggleMute}
+                  aria-label={muted ? t('vplayer.unmute') : t('vplayer.mute')}
+                  title={muted ? t('vplayer.unmute') : t('vplayer.mute')}
+                >
+                  {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                </button>
+                <button
+                  className="vid-ctrl-btn"
+                  type="button"
+                  onClick={toggleFullscreen}
+                  aria-label={fullscreen ? t('vplayer.exitFullscreen') : t('vplayer.fullscreen')}
+                  title={fullscreen ? t('vplayer.exitFullscreen') : t('vplayer.fullscreen')}
+                >
+                  {fullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="vid-video-empty">{t('vplayer.emptyHint')}</div>
+        )}
+      </div>
+
+      {meta && (
+        <p className="vid-filemeta">
+          <span>{t('video.metaDuration')} {formatDuration(meta.duration)}</span>
+          <span>{meta.width}×{meta.height}</span>
+        </p>
+      )}
+
+      <div className="vid-actions">
+        <button className="button button-ghost" type="button" onClick={reset} disabled={!url}>
+          <Eraser size={14} />{t('video.clear')}
+        </button>
+      </div>
+
+      <p className="vid-privacy"><ShieldCheck size={14} />{t('video.privacy')}</p>
+    </div>
+  )
+}

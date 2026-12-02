@@ -1,5 +1,5 @@
 import { Suspense, useEffect } from 'react'
-import { ArrowLeft, LoaderCircle } from 'lucide-react'
+import { ArrowLeft, Home, LoaderCircle } from 'lucide-react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useI18n } from '../i18n/context'
 import { localize } from '../i18n/localize'
@@ -38,6 +38,16 @@ export default function ModulePage() {
           <ArrowLeft size={18} />
         </button>
         <h1 className="tool-page-title">{localize(activeTool.name, language)}</h1>
+        <div className="tool-topbar-spacer" />
+        <button
+          className="home-btn"
+          type="button"
+          onClick={() => navigate('/')}
+          aria-label={t('module.home')}
+        >
+          <Home size={16} />
+          <span>{t('module.home')}</span>
+        </button>
       </div>
 
       <div className="container tool-workspace">
