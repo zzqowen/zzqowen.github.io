@@ -844,7 +844,6 @@ export default function ImageTool() {
                 onChange={(event) => updateSettings({ quality: Number(event.target.value) })}
               />
               <div className="image-range-labels"><span>{t('image.qualitySmaller')}</span><span>{t('image.qualityBetter')}</span></div>
-              {settings.format === 'image/png' && <p className="image-field-hint">{t('image.qualityPngHint')}</p>}
             </div>
 
             <div className="image-field">
