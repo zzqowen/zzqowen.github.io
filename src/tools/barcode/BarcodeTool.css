@@ -4,39 +4,30 @@
   min-width: 0;
 }
 
-/* ====== Tab 切换 ====== */
-.barcode-tabs {
-  display: inline-flex;
-  gap: 4px;
-  padding: 5px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  width: fit-content;
+/* ====== 工具间切换（独立路由互链） ====== */
+.barcode-tool-row {
+  display: flex;
+  justify-content: flex-end;
 }
 
-.barcode-tab {
+.barcode-switch {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 9px 18px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
   color: var(--muted);
-  font-size: 13px;
-  font-weight: 650;
-  cursor: pointer;
-  transition: background 150ms ease, color 150ms ease;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 150ms ease, border-color 150ms ease;
 }
 
-.barcode-tab:hover {
+.barcode-switch:hover {
   color: var(--ink);
-}
-
-.barcode-tab.is-active {
-  background: var(--brand);
-  color: #fff;
+  border-color: var(--brand);
 }
 
 /* ====== 布局 ====== */
@@ -333,6 +324,5 @@
 }
 
 @media (max-width: 420px) {
-  .barcode-tab { padding: 8px 12px; font-size: 12px; }
   .barcode-colors { grid-template-columns: 1fr; }
 }

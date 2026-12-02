@@ -13,6 +13,7 @@ import {
   Lock,
   QrCode,
   Regex,
+  ScanLine,
 } from 'lucide-react'
 import type { ToolDefinition } from './types'
 
@@ -88,15 +89,29 @@ export const toolRegistry: ToolDefinition[] = [
     action: { zh: '选择文件', en: 'Choose file' },
   },
   {
+    id: 'qrcode',
+    moduleId: 'barcode',
+    name: { zh: '二维码生成', en: 'QR Code Generator' },
+    description: {
+      zh: '生成二维码，可自定义颜色、码点形状，并在中心叠加图标。',
+      en: 'Generate QR codes with custom colors, dot styles and an optional center logo.',
+    },
+    keywords: ['qrcode', 'qr', '二维码', 'qr code', '生成', 'generator', '二维码图标', 'logo'],
+    icon: QrCode,
+    component: lazy(() => import('./barcode/QrCodeTool')),
+    accent: 'lime',
+    action: { zh: '开始生成', en: 'Generate' },
+  },
+  {
     id: 'barcode',
     moduleId: 'barcode',
-    name: { zh: '条码 / 二维码生成', en: 'Barcode & QR Generator' },
+    name: { zh: '条形码生成', en: 'Barcode Generator' },
     description: {
-      zh: '生成二维码和一维条形码，可自定义颜色、码点形状，并在二维码中心叠加图标。',
-      en: 'Generate QR codes and 1D barcodes with custom colors, dot styles and an optional center logo.',
+      zh: '生成 CODE 128、CODE 39、EAN、UPC 等一维条形码，可自定义颜色与尺寸。',
+      en: 'Generate 1D barcodes in CODE 128, CODE 39, EAN, UPC and more with custom colors and size.',
     },
-    keywords: ['barcode', 'qrcode', '二维码', '条形码', '条码', 'qr', '生成', 'generator', '二维码图标', 'logo', 'code128', 'ean13'],
-    icon: QrCode,
+    keywords: ['barcode', '条形码', '条码', '一维码', 'code128', 'code39', 'ean13', 'ean8', 'upc', 'itf14', '生成', 'generator'],
+    icon: ScanLine,
     component: lazy(() => import('./barcode/BarcodeTool')),
     accent: 'lime',
     action: { zh: '开始生成', en: 'Generate' },
