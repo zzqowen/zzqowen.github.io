@@ -36,6 +36,19 @@
   flex: 1;
 }
 
+.vid-notice-detail {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.vid-notice-detail-code {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  word-break: break-word;
+}
+
 .vid-drop {
   display: grid;
   gap: 12px;

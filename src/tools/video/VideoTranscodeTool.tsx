@@ -4,7 +4,8 @@ import { CheckCircle2, CircleAlert, Download, Eraser, Film, Gauge, ShieldCheck }
 import { useI18n } from '../../i18n/context'
 import type { TranslationKey } from '../../i18n/dictionary'
 import { probeVideo } from './probeVideo'
-import { loadEngine, runFfmpeg, setProgressHandler } from './videoEngine'
+import { loadEngine, runFfmpeg, setStatusHandler, setProgressHandler } from './videoEngine'
+import type { EngineStatus } from './videoEngine'
 import {
   buildTranscodeArgs,
   VIDEO_QUALITY,
@@ -38,6 +39,12 @@ export default function VideoTranscodeTool() {
   const [phase, setPhase] = useState<Phase>('idle')
   const [loadProgress, setLoadProgress] = useState(0)
   const [progress, setProgress] = useState(0)
+  // 引擎（wasm）下载进度：已下载/总字节数。下载大头是 32MB wasm，用它告诉用户「正在下载、下了多少」，
+  // 避免 32MB 下载期间进度条看起来像卡住。
+  const [downloadedBytes, setDownloadedBytes] = useState(0)
+  const [totalBytes, setTotalBytes] = useState(0)
+  // 失败时的真实原因（引擎下载/加载失败 或 ffmpeg 转码报错），显示在错误提示下方，便于定位。
+  const [errorDetail, setErrorDetail] = useState('')
   const [resultUrl, setResultUrl] = useState('')
   const [resultSize, setResultSize] = useState(0)
   const [outputName, setOutputName] = useState('')
@@ -70,7 +77,18 @@ export default function VideoTranscodeTool() {
       else if (phaseRef.current === 'loading') setLoadProgress(p)
       // idle（后台预热）阶段进度条未显示，忽略即可
     })
-    return () => setProgressHandler(() => {})
+    // 同步记录引擎下载字节数，供「正在下载 X MB / Y MB」文案使用；下载完成后状态翻到
+    // ready/idle，进度区已不显示，无需清理。
+    setStatusHandler((status: EngineStatus) => {
+      if (status.state === 'loading' && status.downloadedBytes != null) {
+        setDownloadedBytes(status.downloadedBytes)
+        setTotalBytes(status.totalBytes ?? 0)
+      }
+    })
+    return () => {
+      setProgressHandler(() => {})
+      setStatusHandler(() => {})
+    }
   }, [])
 
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
@@ -104,6 +122,8 @@ export default function VideoTranscodeTool() {
     phaseRef.current = 'loading'
     setLoadProgress(0)
     setProgress(0)
+    // 保留 downloadedBytes/totalBytes 的实时值：后台预热可能已下载一部分，
+    // 若此刻仍卡在下载，直接把真实进度显示出来，而不是清零再跳回。
     setResultUrl('')
 
     const preset = RESOLUTION_PRESETS.find((item) => item.id === resolution) ?? RESOLUTION_PRESETS[0]
@@ -126,9 +146,14 @@ export default function VideoTranscodeTool() {
       setResultUrl(URL.createObjectURL(blob))
       setResultSize(blob.size)
       setOutputName(name)
+      setErrorDetail('')
       setNotice({ tone: 'success', key: 'vcomp.done' })
-    } catch {
-      setNotice({ tone: 'error', key: 'video.errorProcess' })
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error)
+      // 区分「引擎下载/加载失败」（网络/初始化）与「ffmpeg 转码失败」（格式/解码），提示不同。
+      const isEngineError = /engine|download|import|worker|sharedarraybuffer|wasm|fetch/i.test(detail)
+      setErrorDetail(detail)
+      setNotice({ tone: 'error', key: isEngineError ? 'video.errorEngine' : 'video.errorProcess' })
     } finally {
       setPhase('idle')
       phaseRef.current = 'idle'
@@ -147,6 +172,7 @@ export default function VideoTranscodeTool() {
     setOriginalWidth(0)
     setLoadProgress(0)
     setProgress(0)
+    setErrorDetail('')
     setNotice({ tone: 'neutral', key: 'vcomp.noticeCleared' })
   }
 
@@ -162,6 +188,8 @@ export default function VideoTranscodeTool() {
     : phase === 'loading'
       ? loadProgress / 2
       : 0
+  // 「正在下载」态：引擎 wasm（约 32MB）还在传输中（已下载 < 总量）时展示，避免误以为卡住。
+  const downloading = phase === 'loading' && totalBytes > 0 && downloadedBytes < totalBytes
 
   return (
     <div className="vid-tool">
@@ -171,7 +199,15 @@ export default function VideoTranscodeTool() {
           : notice.tone === 'error'
             ? <CircleAlert size={16} />
             : <Gauge size={16} />}
-        <span>{t(notice.key, notice.vars)}</span>
+        <span>
+          {t(notice.key, notice.vars)}
+          {notice.tone === 'error' && errorDetail && (
+            <span className="vid-notice-detail">
+              {' '}（{t('video.errorRetry')}
+              <span className="vid-notice-detail-code">{errorDetail}</span>）
+            </span>
+          )}
+        </span>
       </div>
 
       <label className="vid-drop" data-loaded={!!file} htmlFor="vtrans-file">
@@ -253,7 +289,13 @@ export default function VideoTranscodeTool() {
           </div>
           <span>
             {phase === 'loading'
-              ? t('video.engineLoading', { percent: Math.round(unifiedPercent) })
+              ? downloading
+                ? t('video.engineDownloading', {
+                    size: toMb(downloadedBytes),
+                    total: toMb(totalBytes),
+                    percent: Math.round(unifiedPercent),
+                  })
+                : t('video.engineLoading', { percent: Math.round(unifiedPercent) })
               : t('video.transcoding', { progress: Math.round(unifiedPercent) })}
           </span>
         </div>
@@ -304,4 +346,8 @@ function download(url: string, name: string) {
 function extOf(file: File): string {
   const match = file.name.match(/\.[^.]+$/)
   return match ? match[0] : '.mp4'
+}
+
+function toMb(bytes: number): string {
+  return (bytes / 1048576).toFixed(1)
 }

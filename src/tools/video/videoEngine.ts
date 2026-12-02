@@ -27,10 +27,17 @@ const WASM_URL = `${BASE_URL}ffmpeg/${isMT ? 'ffmpeg-core-mt.wasm' : 'ffmpeg-cor
 // 仅多线程核心需要 pthread worker 文件；它必须用「真实同源 URL」加载（blob 基底无法 new Worker），
 // 因此不走 blob，直接引用 public/ffmpeg/ 下的文件。
 const WORKER_URL = `${BASE_URL}ffmpeg/ffmpeg-core-mt.worker.js`
+// 核心文件已随仓库提交，体积固定。当响应缺 Content-Length（或被压缩、头里给的是压缩后长度）
+// 时，用它兜底做进度分母，保证下载进度条始终准确推进、不会卡死在 0% 或提前冲到 90%。
+const EXPECTED_WASM_BYTES = isMT ? 32_718_323 : 32_232_419
 
 export interface EngineStatus {
   state: 'idle' | 'loading' | 'ready'
   percent: number
+  /** 引擎（wasm）下载阶段：已下载字节数，供 UI 显示「已下载 X MB」。 */
+  downloadedBytes?: number
+  /** 引擎（wasm）下载阶段：总字节数（用于计算进度；未知时为 0）。 */
+  totalBytes?: number
 }
 
 type ProgressHandler = (percent: number) => void
@@ -39,6 +46,9 @@ let instance: FFmpeg | null = null
 let loadPromise: Promise<FFmpeg> | null = null
 let progressHandler: ProgressHandler = () => {}
 let statusHandler: ((status: EngineStatus) => void) | null = null
+// 记录最近一次 exec 的 ffmpeg stderr（type === 'err'），转码失败时把末尾几行带进错误信息，
+// 让"处理失败"能说出真实原因（例如"未找到解码器""不支持该封装"等），而不是笼统提示。
+let stderrTail: string[] = []
 
 /** 组件可注册一个回调，实时接收转码进度（0~100） */
 export function setProgressHandler(handler: ProgressHandler): void {
@@ -62,6 +72,13 @@ export async function loadEngine(): Promise<FFmpeg> {
     ffmpeg.on('progress', ({ progress }) => {
       progressHandler(Math.round(Math.min(1, Math.max(0, progress)) * 100))
     })
+    // 收集 ffmpeg stderr，供转码失败时定位真实原因（保留最后 5 行，避免无界增长）。
+    ffmpeg.on('log', ({ type, message }) => {
+      if (type === 'err' || type === 'out') {
+        stderrTail.push(message)
+        if (stderrTail.length > 5) stderrTail.shift()
+      }
+    })
 
     statusHandler?.({ state: 'loading', percent: 0 })
     progressHandler(0)
@@ -74,9 +91,12 @@ export async function loadEngine(): Promise<FFmpeg> {
     // 单线程核心没有 pthread worker，不传该字段。
     const coreBlob = await toBlobURL(CORE_URL, 'text/javascript')
     const wasmBlob = await toBlobURL(WASM_URL, 'application/wasm', (received, total) => {
-      const percent = total ? Math.min(90, Math.round((received / total) * 90)) : 0
+      // 分母优先用真实 Content-Length；若缺（total 为 null）或它是压缩后长度（小于已收到的
+      // 解压字节数），退回已知的核心文件体积，确保进度单调、可见，不会卡在 0%。
+      const denom = total && total >= received ? total : EXPECTED_WASM_BYTES
+      const percent = Math.min(90, Math.round((received / denom) * 90))
       progressHandler(percent)
-      statusHandler?.({ state: 'loading', percent })
+      statusHandler?.({ state: 'loading', percent, downloadedBytes: received, totalBytes: denom })
     })
 
     await ffmpeg.load(
@@ -108,8 +128,14 @@ async function toBlobURL(
   type: string,
   onProgress?: (received: number, total: number | null) => void,
 ): Promise<string> {
-  const response = await fetch(url)
-  if (!response.ok) throw new Error(`engine fetch ${response.status}: ${url}`)
+  let response: Response
+  try {
+    response = await fetch(url)
+  } catch (e) {
+    // 网络中断 / 跨域 / 离线等：给出可定位的原因，避免只抛一个不透明的 fetch 错误。
+    throw new Error(`engine download failed: ${e instanceof Error ? e.message : String(e)}`)
+  }
+  if (!response.ok) throw new Error(`engine download failed: HTTP ${response.status}`)
 
   const reader = response.body?.getReader()
   if (!reader) {
@@ -150,12 +176,22 @@ export async function runFfmpeg(
 ): Promise<RunResult> {
   const ffmpeg = await loadEngine()
   progressHandler(0)
+  stderrTail = []
 
   const bytes = new Uint8Array(await input.arrayBuffer())
   try {
     await ffmpeg.writeFile(inputName, bytes)
     const code = await ffmpeg.exec(['-i', inputName, ...args, outputName])
-    if (code !== 0) throw new Error(`ffmpeg exited with code ${code}`)
+    if (code !== 0) {
+      // stderr 日志经 worker postMessage 回传，可能略晚于 exec() 返回；给它一小段时间刷出，
+      // 把真实的 ffmpeg 报错（如"未找到解码器""无效数据"）带进错误信息，便于定位。
+      const deadline = Date.now() + 300
+      while (Date.now() < deadline && stderrTail.length === 0) {
+        await new Promise((r) => setTimeout(r, 20))
+      }
+      const detail = stderrTail.length ? `：${stderrTail.slice(-2).join(' ').trim()}` : ''
+      throw new Error(`ffmpeg exited with code ${code}${detail}`)
+    }
 
     const out = await ffmpeg.readFile(outputName)
     const data: BlobPart = out as BlobPart
