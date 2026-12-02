@@ -80,10 +80,10 @@ export const toolRegistry: ToolDefinition[] = [
     moduleId: 'video',
     name: { zh: '视频播放', en: 'Video Player' },
     description: {
-      zh: '本地播放视频，并查看时长、分辨率与文件大小等信息。',
-      en: 'Play a video locally and inspect its duration, resolution and file size.',
+      zh: '本地播放视频，或粘贴 M3U8 / FLV / MP4 流地址，并查看时长、分辨率与文件大小。',
+      en: 'Play a video locally or via an M3U8 / FLV / MP4 stream URL, and inspect its duration, resolution and file size.',
     },
-    keywords: ['video', '视频', '播放', 'player', 'play', '时长', 'resolution', '分辨率'],
+    keywords: ['video', '视频', '播放', 'player', 'play', 'm3u8', 'flv', 'hls', '直播', 'stream', 'live', '时长', 'resolution', '分辨率'],
     icon: PlayCircle,
     component: lazy(() => import('./video/VideoPlayerTool')),
     accent: 'amber',

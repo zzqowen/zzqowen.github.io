@@ -38,12 +38,12 @@ export const moduleRegistry: SiteModule[] = [
     id: 'video',
     name: { zh: '视频工具', en: 'Video Tools' },
     description: {
-      zh: '本地播放视频，并查看时长、分辨率与文件大小等信息。',
-      en: 'Play videos locally and inspect their duration, resolution and file size.',
+      zh: '本地播放视频（MP4 / WebM / M3U8 / FLV），支持粘贴流地址，可查看时长、分辨率与文件大小。',
+      en: 'Play videos locally (MP4 / WebM / M3U8 / FLV) or via a stream URL, and inspect duration, resolution and file size.',
     },
     icon: Clapperboard,
     accent: 'amber',
-    keywords: ['video', '视频', '播放', 'play', 'mp4', '时长', 'resolution', '分辨率'],
+    keywords: ['video', '视频', '播放', 'play', 'mp4', 'm3u8', 'flv', 'hls', '流', 'stream', '直播', 'live', '时长', 'resolution', '分辨率'],
   },
   {
     id: 'app',
