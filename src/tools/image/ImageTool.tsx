@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import type { DragEvent } from 'react'
+import type { DragEvent, InputHTMLAttributes } from 'react'
 import JSZip from 'jszip'
 import {
   AlertCircle,
   CheckCircle2,
   Download,
   FileImage,
+  FolderOpen,
   Image as ImageIcon,
   LoaderCircle,
   LockKeyhole,
@@ -293,6 +294,80 @@ function parseMaxDimension(value: string, dimension: 'width' | 'height'): number
   return parsed
 }
 
+// 拖拽文件夹时,浏览器不会把目录内的文件放进 dataTransfer.files;
+// 需要走 FileSystemEntry API(webkitGetAsEntry)递归遍历目录,收集全部文件。
+interface FsFileEntry {
+  readonly isFile: boolean
+  readonly isDirectory: boolean
+  name: string
+  file: (onFile: (file: File) => void, onError: (error: unknown) => void) => void
+}
+
+interface FsDirEntry extends FsFileEntry {
+  createReader: () => { readEntries: (onEntries: (entries: FsFileEntry[]) => void, onError: (error: unknown) => void) => void }
+}
+
+type FsEntry = FsFileEntry | FsDirEntry
+
+function readEntryFile(entry: FsFileEntry, path: string): Promise<File> {
+  return new Promise((resolve, reject) => {
+    entry.file(
+      // 用相对路径重命名,避免不同子目录里的同名文件在列表中互相覆盖
+      (file) => resolve(new File([file], path, { type: file.type })),
+      (error) => reject(error),
+    )
+  })
+}
+
+function readDirectoryFiles(dir: FsDirEntry, basePath: string): Promise<File[]> {
+  const reader = dir.createReader()
+  return new Promise((resolve, reject) => {
+    const batches: Promise<File[]>[] = []
+    const readBatch = (): void => {
+      reader.readEntries(
+        (entries) => {
+          if (entries.length === 0) {
+            void Promise.all(batches).then((results) => resolve(results.flat()), reject)
+            return
+          }
+          batches.push(
+            Promise.all(entries.map((entry): Promise<File[]> => {
+              const childPath = `${basePath}${entry.name}`
+              if (entry.isDirectory && 'createReader' in entry) {
+                return readDirectoryFiles(entry as FsDirEntry, `${childPath}/`)
+              }
+              if (entry.isFile) {
+                return readEntryFile(entry, childPath).then((file) => [file])
+              }
+              return Promise.resolve([])
+            })).then((perEntry) => perEntry.flat())
+          )
+          readBatch()
+        },
+        (error) => reject(error),
+      )
+    }
+    readBatch()
+  })
+}
+
+/** 优先用 FileSystemEntry 递归读取拖拽的文件夹;无 entry 时回退到普通文件列表。 */
+async function collectFilesFromDataTransfer(dataTransfer: DataTransfer): Promise<File[]> {
+  const items = Array.from(dataTransfer.items ?? [])
+  const entries = items
+    .map((item) => (item as unknown as { webkitGetAsEntry?: () => FsEntry | null }).webkitGetAsEntry?.())
+    .filter((entry): entry is FsEntry => Boolean(entry))
+
+  if (entries.length === 0) return Array.from(dataTransfer.files)
+
+  const results = await Promise.all(entries.map((entry): Promise<File[]> => {
+    if (entry.isDirectory && 'createReader' in entry) return readDirectoryFiles(entry as FsDirEntry, '')
+    if (entry.isFile) return readEntryFile(entry, entry.name).then((file) => [file])
+    return Promise.resolve([])
+  }))
+  return results.flat()
+}
+
 export default function ImageTool() {
   const { language, t } = useI18n()
   const [items, setItems] = useState<ImageItem[]>([])
@@ -311,7 +386,9 @@ export default function ImageTool() {
   const [isZipping, setIsZipping] = useState(false)
   const [zipProgress, setZipProgress] = useState(0)
   const [preview, setPreview] = useState<PreviewInfo | null>(null)
+  const [sourceChoiceOpen, setSourceChoiceOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const folderInputRef = useRef<HTMLInputElement>(null)
   const dragDepthRef = useRef(0)
   const objectUrlsRef = useRef<Set<string>>(new Set())
   const processingRunRef = useRef(0)
@@ -444,17 +521,26 @@ export default function ImageTool() {
     }
   }
 
-  const handleDrop = (event: DragEvent<HTMLDivElement>): void => {
+  const handleDrop = async (event: DragEvent<HTMLDivElement>): Promise<void> => {
     event.preventDefault()
     dragDepthRef.current = 0
     setIsDragging(false)
-    if (!isBusy) addFiles(Array.from(event.dataTransfer.files))
+    if (isBusy) return
+    const files = await collectFilesFromDataTransfer(event.dataTransfer)
+    if (files.length > 0) addFiles(files)
   }
 
-  // 点击 dropzone => 打开图片选择器;拖拽也可放入
+  // 点击 dropzone 空白处 => 展开/收起来源切换(选文件 / 选文件夹);拖拽也可直接放入
   const handleDropzoneClick = (): void => {
     if (isBusy) return
-    inputRef.current?.click()
+    setSourceChoiceOpen((open) => !open)
+  }
+
+  // 来源切换里选了某项:收起切换,打开对应系统对话框
+  const openPickerSource = (source: 'file' | 'folder'): void => {
+    setSourceChoiceOpen(false)
+    if (source === 'file') inputRef.current?.click()
+    if (source === 'folder') folderInputRef.current?.click()
   }
 
   const handleDragLeave = (event: DragEvent<HTMLDivElement>): void => {
@@ -489,6 +575,7 @@ export default function ImageTool() {
     setProcessError(null)
     setSettingsNotice(null)
     if (inputRef.current) inputRef.current.value = ''
+    if (folderInputRef.current) folderInputRef.current.value = ''
   }
 
   const updateSettings = (patch: Partial<OutputSettings>): void => {
@@ -622,7 +709,7 @@ export default function ImageTool() {
             }}
             onDragOver={(event) => { event.preventDefault() }}
             onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
+            onDrop={(event) => { void handleDrop(event) }}
             onClick={handleDropzoneClick}
           >
             <input
@@ -644,7 +731,41 @@ export default function ImageTool() {
               <h2>{isDragging ? t('image.dropTitleActive') : t('image.dropTitle')}</h2>
               <p>{t('image.dropHint', { count: MAX_FILE_COUNT, size: formatBytes(MAX_FILE_SIZE) })}</p>
             </div>
+            <input
+              ref={folderInputRef}
+              className="image-folder-input"
+              type="file"
+              multiple
+              {...({ webkitdirectory: '', directory: '' } as unknown as InputHTMLAttributes<HTMLInputElement>)}
+              disabled={isBusy}
+              aria-hidden="true"
+              tabIndex={-1}
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? [])
+                event.target.value = ''
+                addFiles(files)
+              }}
+            />
             <span className="image-upload-local"><ShieldCheck size={14} />{t('image.dropLocal')}</span>
+            {sourceChoiceOpen && (
+              <div className="image-source-choice">
+                <span className="image-source-choice-label">{t('image.pickTitle')}</span>
+                <button
+                  type="button"
+                  className="image-source-choice-btn"
+                  onClick={(event) => { event.stopPropagation(); openPickerSource('file') }}
+                >
+                  <ImageIcon size={14} />{t('image.pickFile')}
+                </button>
+                <button
+                  type="button"
+                  className="image-source-choice-btn"
+                  onClick={(event) => { event.stopPropagation(); openPickerSource('folder') }}
+                >
+                  <FolderOpen size={14} />{t('image.pickFolder')}
+                </button>
+              </div>
+            )}
           </div>
 
           {uploadErrors.length > 0 && (
