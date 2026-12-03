@@ -9,7 +9,6 @@ import {
   FolderOpen,
   Image as ImageIcon,
   LoaderCircle,
-  LockKeyhole,
   Package,
   Play,
   RefreshCw,
@@ -1047,9 +1046,7 @@ export default function ImageTool() {
               : completedCount > 0
                 ? t('image.noteDone', { count: completedCount })
                 : t('image.noteIdle')}
-          </p>
-          <div className="image-privacy-note"><LockKeyhole size={15} />{t('image.privacy')}</div>
-        </aside>
+          </p>        </aside>
       </div>
 
       <div className="image-bottom-note">

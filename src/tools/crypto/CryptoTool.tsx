@@ -6,7 +6,6 @@ import {
   Eraser,
   KeyRound,
   Lock,
-  ShieldCheck,
   Sparkles,
   Unlock,
 } from 'lucide-react'
@@ -277,8 +276,6 @@ export default function CryptoTool() {
           </section>
         </div>
       )}
-
-      <p className="crypto-privacy"><ShieldCheck size={14} />{t('crypto.privacy')}</p>
     </div>
   )
 }

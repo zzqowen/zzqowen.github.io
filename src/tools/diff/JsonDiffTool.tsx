@@ -9,7 +9,6 @@ import {
   Eraser,
   GitCompare,
   Plus,
-  ShieldCheck,
   Sparkles,
   Trash2,
 } from 'lucide-react'
@@ -628,8 +627,6 @@ export default function JsonDiffTool() {
           </div>
         </section>
       )}
-
-      <p className="diff-privacy"><ShieldCheck size={14} />{t('diff.privacy')}</p>
     </div>
   )
 }

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import {
-  Binary,
   CheckCircle2,
   CircleAlert,
   Copy,
@@ -150,8 +149,6 @@ export default function BaseConversionTool() {
         </div>
         {!result.valid && <p className="baseconv-invalid"><CircleAlert size={14} />{t('base.invalid')}</p>}
       </section>
-
-      <p className="baseconv-privacy"><Binary size={14} />{t('base.privacy')}</p>
     </div>
   )
 }

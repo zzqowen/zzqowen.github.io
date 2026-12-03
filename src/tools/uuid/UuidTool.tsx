@@ -7,7 +7,6 @@ import {
   Eraser,
   KeyRound,
   RefreshCw,
-  ShieldCheck,
   Sparkles,
 } from 'lucide-react'
 import { useI18n } from '../../i18n/context'
@@ -199,8 +198,6 @@ export default function UuidTool() {
           ))}
         </div>
       </section>
-
-      <p className="uuid-privacy"><ShieldCheck size={14} />{t('uuid.privacy')}</p>
     </div>
   )
 }

@@ -7,7 +7,6 @@ import {
   Eraser,
   KeyRound,
   RefreshCw,
-  ShieldCheck,
   Sparkles,
 } from 'lucide-react'
 import { useI18n } from '../../i18n/context'
@@ -180,8 +179,6 @@ export default function PasswordTool() {
           <code className="pass-value">{password}</code>
         </div>
       </section>
-
-      <p className="pass-privacy"><ShieldCheck size={14} />{t('pass.privacy')}</p>
     </div>
   )
 }

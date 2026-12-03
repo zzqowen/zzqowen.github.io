@@ -8,7 +8,6 @@ import {
   Diff,
   Eraser,
   GitCompare,
-  ShieldCheck,
   Sparkles,
 } from 'lucide-react'
 import { useI18n } from '../../i18n/context'
@@ -222,8 +221,6 @@ export default function TextDiffTool() {
           </div>
         </section>
       )}
-
-      <p className="tdiff-privacy"><ShieldCheck size={14} />{t('tdiff.privacy')}</p>
     </div>
   )
 }

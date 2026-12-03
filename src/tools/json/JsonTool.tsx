@@ -11,7 +11,6 @@ import {
   Minus,
   Minimize2,
   Plus,
-  ShieldCheck,
   Sparkles,
   WandSparkles,
 } from 'lucide-react'
@@ -387,8 +386,6 @@ export default function JsonTool() {
           </div>
         </section>
       </div>
-
-      <p className="json-privacy"><ShieldCheck size={14} />{t('json.privacy')}</p>
     </div>
   )
 }

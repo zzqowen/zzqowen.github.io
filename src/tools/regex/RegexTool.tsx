@@ -4,7 +4,6 @@ import {
   CircleAlert,
   Copy,
   Eraser,
-  ShieldCheck,
   Sparkles,
   Type,
 } from 'lucide-react'
@@ -169,8 +168,6 @@ export default function RegexTool() {
           <p className="regex-invalid"><CircleAlert size={14} />{t('regex.invalid')}</p>
         )}
       </section>
-
-      <p className="regex-privacy"><ShieldCheck size={14} />{t('regex.privacy')}</p>
     </div>
   )
 }

@@ -249,9 +249,7 @@ export default function BarcodeTool() {
             <p className={`barcode-notice barcode-notice--${notice.tone}`}>
               {notice.vars ? t(notice.key, notice.vars) : t(notice.key)}
             </p>
-          )}
-          <p className="barcode-privacy">{t('barcode.privacy')}</p>
-        </div>
+          )}        </div>
       </div>
     </div>
   )

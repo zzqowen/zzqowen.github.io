@@ -8,7 +8,6 @@ import {
   Eraser,
   FileJson,
   FileCode,
-  ShieldCheck,
   Sparkles,
   Type,
 } from 'lucide-react'
@@ -228,8 +227,6 @@ export default function JsonXmlTool() {
           {output.text && <div className="jx-meta">{t('jx.chars', { count: output.text.length })}</div>}
         </section>
       </div>
-
-      <p className="jx-privacy"><ShieldCheck size={14} />{t('jx.privacy')}</p>
     </div>
   )
 }

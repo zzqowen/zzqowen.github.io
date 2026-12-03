@@ -5,7 +5,6 @@ import {
   Download,
   Eraser,
   FileText,
-  ShieldCheck,
   Sparkles,
 } from 'lucide-react'
 import { useI18n } from '../../i18n/context'
@@ -186,8 +185,6 @@ export default function MarkdownTool() {
           )}
         </section>
       </div>
-
-      <p className="md-privacy"><ShieldCheck size={14} />{t('md.privacy')}</p>
     </div>
   )
 }

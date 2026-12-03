@@ -7,7 +7,6 @@ import {
   Download,
   Eraser,
   ImageUp,
-  ShieldCheck,
   Type,
 } from 'lucide-react'
 import { useI18n } from '../../i18n/context'
@@ -274,8 +273,6 @@ export default function ImgBase64Tool() {
           </section>
         </div>
       )}
-
-      <p className="imgb64-privacy"><ShieldCheck size={14} />{t('imgb64.privacy')}</p>
     </div>
   )
 }

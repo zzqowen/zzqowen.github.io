@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import { CheckCircle2, CircleAlert, Eraser, Film, Maximize, Minimize, Pause, Play, Radio, ShieldCheck, Volume2, VolumeX } from 'lucide-react'
-import Hls from 'hls.js'
-import flvjs from 'flv.js'
+import { CheckCircle2, CircleAlert, Eraser, Film, Maximize, Minimize, Pause, Play, Radio, Volume2, VolumeX } from 'lucide-react'
 import { useI18n } from '../../i18n/context'
 import type { TranslationKey } from '../../i18n/dictionary'
 import { probeVideo } from './probeVideo'
-import { detectStreamFormat, formatBytes, formatDuration, isHttpUrl } from './videoUtils'
-import type { StreamFormat } from './videoUtils'
+import { formatBytes, formatDuration, isHttpUrl, isVideoType } from './videoUtils'
 import './videoShared.css'
 
 type NoticeTone = 'neutral' | 'success' | 'error'
@@ -18,18 +15,13 @@ interface Notice {
   vars?: Record<string, string | number>
 }
 
-/** 媒体来源类型：普通视频走原生 <video>，m3u8/flv 走 MSE 库 */
-type MediaKind = StreamFormat | 'native'
-
 export default function VideoPlayerTool() {
   const { t } = useI18n()
   const [notice, setNotice] = useState<Notice>({ tone: 'neutral', key: 'vplayer.noticeInitial' })
   const [fileName, setFileName] = useState('')
   const [fileSize, setFileSize] = useState(0)
   const [url, setUrl] = useState('')
-  const [mediaKind, setMediaKind] = useState<MediaKind | null>(null)
   const [meta, setMeta] = useState<{ width: number; height: number; duration: number } | null>(null)
-  const [live, setLive] = useState(false)
   const [urlInput, setUrlInput] = useState('')
   const [controlsVisible, setControlsVisible] = useState(true)
   const [playing, setPlaying] = useState(false)
@@ -43,8 +35,6 @@ export default function VideoPlayerTool() {
   const videoRef = useRef<HTMLVideoElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
   const hideTimerRef = useRef<number | null>(null)
-  const hlsRef = useRef<Hls | null>(null)
-  const flvRef = useRef<ReturnType<typeof flvjs.createPlayer> | null>(null)
 
   useEffect(() => {
     return () => {
@@ -58,62 +48,20 @@ export default function VideoPlayerTool() {
     }
   }, [])
 
-  // 按媒体格式把 url 接到 <video>：原生 / hls.js / flv.js。切换或卸载时销毁旧实例。
+  // 把 url 接到原生 <video>：切换来源或卸载时复位媒体元素，避免残留旧 MediaSource。
   useEffect(() => {
     const v = videoRef.current
     if (!v || !url) return
-    if (mediaKind === 'hls') {
-      if (Hls.isSupported()) {
-        const hls = new Hls()
-        hlsRef.current = hls
-        hls.on(Hls.Events.ERROR, (_event, data) => {
-          if (data.fatal) setNotice({ tone: 'error', key: 'vplayer.errorMedia', vars: { detail: data.details } })
-        })
-        hls.loadSource(url)
-        hls.attachMedia(v)
-      } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
-        // Safari 原生支持 HLS
-        v.srcObject = null
-        v.src = url
-        v.load()
-      } else {
-        setNotice({ tone: 'error', key: 'vplayer.errorHls' })
-      }
-    } else if (mediaKind === 'flv') {
-      if (flvjs.isSupported()) {
-        const player = flvjs.createPlayer(
-          { type: 'flv', url, isLive: false },
-          { enableWorker: false, accurateSeek: true, fixAudioTimestampGap: true },
-        )
-        flvRef.current = player
-        player.on(flvjs.Events.ERROR, (_type, detail) => {
-          setNotice({ tone: 'error', key: 'vplayer.errorMedia', vars: { detail: String(detail) } })
-        })
-        player.attachMediaElement(v)
-        player.load()
-      } else {
-        setNotice({ tone: 'error', key: 'vplayer.errorMedia', vars: { detail: 'flv' } })
-      }
-    } else {
-      v.srcObject = null
-      v.src = url
-      v.load()
-    }
+    v.srcObject = null
+    v.src = url
+    v.load()
     return () => {
       teardownMedia()
     }
-  }, [url, mediaKind])
+  }, [url])
 
-  // 销毁 hls/flv 实例并复位 <video>，避免切换来源时残留 MediaSource。
+  // 复位 <video>，避免切换来源时残留旧 MediaSource。
   function teardownMedia() {
-    if (hlsRef.current) {
-      try { hlsRef.current.destroy() } catch { /* 忽略销毁异常 */ }
-      hlsRef.current = null
-    }
-    if (flvRef.current) {
-      try { flvRef.current.destroy() } catch { /* 忽略销毁异常 */ }
-      flvRef.current = null
-    }
     const v = videoRef.current
     if (v) {
       v.pause()
@@ -181,14 +129,12 @@ export default function VideoPlayerTool() {
     if (!seeking && v.duration) setSeekValue((v.currentTime / v.duration) * 100)
   }
 
-  // 同步时长与直播态：直播流 duration 为 Infinity（非有限值）。
+  // 同步时长：原生视频的 duration 为有限值，非有限时置 0。
   function syncDuration() {
     const v = videoRef.current
     if (!v) return
     const d = v.duration
-    const finite = Number.isFinite(d)
-    setLive(!finite && d > 0)
-    setDuration(finite ? d : 0)
+    setDuration(Number.isFinite(d) ? d : 0)
   }
 
   function handleSeek(e: ChangeEvent<HTMLInputElement>) {
@@ -227,7 +173,6 @@ export default function VideoPlayerTool() {
   // 统一复位播放态（载入新来源时调用）
   function resetPlaybackState() {
     setMeta(null)
-    setLive(false)
     setControlsVisible(true)
     setPlaying(false)
     setCurrentTime(0)
@@ -240,25 +185,21 @@ export default function VideoPlayerTool() {
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
-    const fmt = detectStreamFormat(file.type, file.name)
-    if (!fmt) {
+    if (!isVideoType(file.type)) {
       setNotice({ tone: 'error', key: 'video.errorNotVideo' })
       return
     }
     const nextUrl = URL.createObjectURL(file)
     setFileName(file.name)
     setFileSize(file.size)
-    setMediaKind(fmt)
     setUrl(nextUrl)
     resetPlaybackState()
     setNotice({ tone: 'success', key: 'vplayer.noticeLoaded', vars: { name: file.name } })
-    // 只有普通视频能用原生 <video> 读元数据；m3u8/flv 的时长/分辨率由播放器在播放时给出。
-    if (fmt === 'video') {
-      try {
-        setMeta(await probeVideo(file))
-      } catch {
-        setMeta(null)
-      }
+    // 原生 <video> 读元数据：时长/分辨率。
+    try {
+      setMeta(await probeVideo(file))
+    } catch {
+      setMeta(null)
     }
   }
 
@@ -276,10 +217,8 @@ export default function VideoPlayerTool() {
       setNotice({ tone: 'error', key: 'vplayer.errorUrl' })
       return
     }
-    // 按 URL 识别格式（无扩展名时兜底为普通视频）
     setFileName(raw)
     setFileSize(0)
-    setMediaKind(detectStreamFormat('', raw) ?? 'video')
     setUrl(normalized)
     resetPlaybackState()
     setNotice({ tone: 'success', key: 'vplayer.noticeLoaded', vars: { name: raw } })
@@ -288,7 +227,6 @@ export default function VideoPlayerTool() {
   function reset() {
     if (fileInputRef.current) fileInputRef.current.value = ''
     setUrl('')
-    setMediaKind(null)
     setFileName('')
     setFileSize(0)
     setUrlInput('')
@@ -304,14 +242,7 @@ export default function VideoPlayerTool() {
           : notice.tone === 'error'
             ? <CircleAlert size={16} />
             : <Film size={16} />}
-        <span>
-          {t(notice.key, notice.vars)}
-          {notice.vars?.detail != null && (
-            <span className="vid-notice-detail">
-              {t('vplayer.errorDetail')}：<span className="vid-notice-detail-code">{String(notice.vars.detail)}</span>
-            </span>
-          )}
-        </span>
+        <span>{t(notice.key, notice.vars)}</span>
       </div>
 
       <label className="vid-drop" data-loaded={!!url} htmlFor="vplayer-file">
@@ -319,7 +250,7 @@ export default function VideoPlayerTool() {
           ref={fileInputRef}
           id="vplayer-file"
           type="file"
-          accept="video/*,.flv,.m3u8,application/vnd.apple.mpegurl,video/x-flv"
+          accept="video/*"
           onChange={handleFile}
           aria-label={t('video.selectAria')}
         />
@@ -379,11 +310,6 @@ export default function VideoPlayerTool() {
             <div className="vid-hud" data-visible={controlsVisible} aria-hidden={!controlsVisible}>
               <span className="vid-hud-title">{fileName}</span>
               {meta && <span className="vid-hud-res">{meta.width}×{meta.height}</span>}
-              {live && (
-                <span className="vid-hud-live">
-                  <span className="vid-live-dot" />{t('vplayer.live')}
-                </span>
-              )}
             </div>
             <div className="vid-controls" data-visible={controlsVisible} aria-hidden={!controlsVisible}>
               <input
@@ -394,7 +320,7 @@ export default function VideoPlayerTool() {
                 step={0.1}
                 value={seekValue}
                 onChange={handleSeek}
-                disabled={live || !duration}
+                disabled={!duration}
                 aria-label={t('vplayer.seekAria')}
               />
               <div className="vid-controls-row">
@@ -408,7 +334,7 @@ export default function VideoPlayerTool() {
                   {playing ? <Pause size={16} /> : <Play size={16} />}
                 </button>
                 <span className="vid-ctrl-time">
-                  {formatDuration(currentTime)} / {live ? t('vplayer.live') : formatDuration(duration)}
+                  {formatDuration(currentTime)} / {formatDuration(duration)}
                 </span>
                 <span className="vid-ctrl-spacer" />
                 <button
@@ -449,8 +375,6 @@ export default function VideoPlayerTool() {
           <Eraser size={14} />{t('video.clear')}
         </button>
       </div>
-
-      <p className="vid-privacy"><ShieldCheck size={14} />{t('video.privacy')}</p>
     </div>
   )
 }
