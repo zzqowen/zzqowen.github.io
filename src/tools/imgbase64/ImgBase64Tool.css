@@ -1,5 +1,7 @@
 .imgb64-tool {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   min-width: 0;
   gap: 14px;
 }
@@ -77,12 +79,17 @@
 .imgb64-flow {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 1;
+  min-height: 0;
   gap: 14px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .imgb64-panel {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
@@ -144,6 +151,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: 1;
   min-height: 220px;
   padding: 16px;
   background: var(--bg);
@@ -196,11 +204,12 @@
 .imgb64-editor {
   display: block;
   width: 100%;
+  flex: 1;
   min-height: 220px;
   margin: 0;
   padding: 16px;
   overflow: auto;
-  resize: vertical;
+  resize: none;
   border: 0;
   color: var(--ink);
   background: var(--surface);
@@ -239,11 +248,22 @@
 }
 
 @media (max-width: 760px) {
+  .imgb64-tool {
+    height: auto;
+    min-height: 100%;
+  }
+
   .imgb64-flow {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .imgb64-panel {
+    flex: none;
+  }
+
+  .imgb64-drop,
   .imgb64-editor {
-    min-height: 150px;
+    flex: none;
+    height: 420px;
   }
 }

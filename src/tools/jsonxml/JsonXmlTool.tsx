@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   CircleAlert,
   Copy,
-  Download,
   Eraser,
   FileJson,
   FileCode,
@@ -14,6 +13,7 @@ import {
 import { useI18n } from '../../i18n/context'
 import type { TranslationKey } from '../../i18n/dictionary'
 import { jsonToXml, parseJson, xmlToJson } from './jsonXml'
+import { copyText } from '../../lib/copyText'
 import './JsonXmlTool.css'
 
 type JxTab = 'toXml' | 'toJson'
@@ -94,26 +94,11 @@ export default function JsonXmlTool() {
   async function handleCopy() {
     if (!output.text) return
     try {
-      await navigator.clipboard.writeText(output.text)
+      await copyText(output.text)
       setNotice({ tone: 'success', key: 'jx.noticeCopied' })
     } catch {
       setNotice({ tone: 'error', key: 'jx.noticeCopyFailed' })
     }
-  }
-
-  function handleDownload() {
-    if (!output.text) return
-    const name = tab === 'toXml' ? 'converted.xml' : 'converted.json'
-    const blob = new Blob([output.text], { type: tab === 'toXml' ? 'application/xml' : 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = name
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
-    setNotice({ tone: 'success', key: 'jx.noticeDownloaded' })
   }
 
   const isJson = tab === 'toXml'
@@ -210,9 +195,6 @@ export default function JsonXmlTool() {
             <div className="jx-panel-actions">
               <button className="button button-ghost jx-mini" type="button" onClick={() => { void handleCopy() }} disabled={!output.text}>
                 <Copy size={13} />{t('jx.copy')}
-              </button>
-              <button className="button button-ghost jx-mini" type="button" onClick={handleDownload} disabled={!output.text}>
-                <Download size={13} />{t('jx.download')}
               </button>
             </div>
           </div>

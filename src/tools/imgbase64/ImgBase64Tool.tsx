@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useI18n } from '../../i18n/context'
 import type { TranslationKey } from '../../i18n/dictionary'
+import { copyText } from '../../lib/copyText'
 import './ImgBase64Tool.css'
 
 type NoticeTone = 'neutral' | 'success' | 'error'
@@ -73,28 +74,7 @@ export default function ImgBase64Tool() {
     const value = withPrefix ? base64 : base64.replace(/^data:[^;]+;base64,/, '')
     if (!value) return
     try {
-      await navigator.clipboard.writeText(value)
-      setNotice({ tone: 'success', key: 'imgb64.noticeCopied' })
-    } catch {
-      setNotice({ tone: 'error', key: 'imgb64.noticeCopyFailed' })
-    }
-  }
-
-  function handleDownload() {
-    if (!base64) return
-    const link = document.createElement('a')
-    link.href = base64
-    link.download = fileName ? fileName.replace(/\.[^.]+$/, '.txt') : 'image-base64.txt'
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    setNotice({ tone: 'success', key: 'imgb64.noticeDownloaded' })
-  }
-
-  async function handleB64Copy() {
-    if (!b64Preview) return
-    try {
-      await navigator.clipboard.writeText(toPreview(inputB64))
+      await copyText(value)
       setNotice({ tone: 'success', key: 'imgb64.noticeCopied' })
     } catch {
       setNotice({ tone: 'error', key: 'imgb64.noticeCopyFailed' })
@@ -103,9 +83,11 @@ export default function ImgBase64Tool() {
 
   function handleB64Download() {
     if (!b64Preview) return
+    const mime = b64Preview.slice(5).split(';')[0] || 'image/png'
+    const ext = mime.split('/')[1] || 'png'
     const link = document.createElement('a')
     link.href = b64Preview
-    link.download = 'image-from-base64'
+    link.download = `image-from-base64.${ext}`
     document.body.appendChild(link)
     link.click()
     link.remove()
@@ -198,14 +180,6 @@ export default function ImgBase64Tool() {
                 >
                   <Copy size={13} />{t('imgb64.copy')}
                 </button>
-                <button
-                  className="button button-ghost imgb64-mini"
-                  type="button"
-                  onClick={handleDownload}
-                  disabled={!base64}
-                >
-                  <Download size={13} />{t('imgb64.download')}
-                </button>
               </div>
             </div>
             <textarea
@@ -248,14 +222,6 @@ export default function ImgBase64Tool() {
           <section className="imgb64-panel" aria-labelledby="imgb64-b64out-title">
             <div className="imgb64-panel-head">
               <span><ImageUp size={15} />{t('imgb64.previewTitle')}</span>
-              <button
-                className="button button-ghost imgb64-mini"
-                type="button"
-                onClick={() => { void handleB64Copy() }}
-                disabled={!b64Preview}
-              >
-                <Copy size={13} />{t('imgb64.copy')}
-              </button>
               <button
                 className="button button-ghost imgb64-mini"
                 type="button"

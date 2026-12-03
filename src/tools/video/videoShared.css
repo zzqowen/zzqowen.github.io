@@ -1,5 +1,7 @@
 .vid-tool {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   min-width: 0;
   gap: 14px;
 }
@@ -140,6 +142,10 @@
 }
 
 .vid-video-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--bg);
@@ -148,12 +154,17 @@
 
 .vid-video-frame {
   position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
 }
 
 .vid-video {
   display: block;
   width: 100%;
-  max-height: 320px;
+  flex: 1;
+  min-height: 0;
+  object-fit: contain;
   background: #000;
 }
 
@@ -276,6 +287,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: 1;
   min-height: 180px;
   padding: 24px;
   color: var(--soft);
@@ -297,4 +309,16 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+@media (max-width: 760px) {
+  .vid-tool {
+    height: auto;
+    min-height: 100%;
+  }
+
+  .vid-video-wrap {
+    flex: none;
+    min-height: 260px;
+  }
 }

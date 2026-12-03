@@ -32,7 +32,7 @@ export default function App() {
   const isModulePage = pathname.startsWith('/modules/')
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${isModulePage ? ' app-shell-locked' : ''}`}>
       <ScrollManager />
       {!isModulePage && <SiteHeader />}
       <main>
@@ -46,7 +46,7 @@ export default function App() {
         </Routes>
       </main>
       {!isModulePage && isHome && <SiteFooter />}
-      {!isModulePage && <BackToTopButton />}
+      <BackToTopButton />
     </div>
   )
 }

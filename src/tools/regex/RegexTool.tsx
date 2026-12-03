@@ -10,6 +10,7 @@ import {
 import { useI18n } from '../../i18n/context'
 import type { TranslationKey } from '../../i18n/dictionary'
 import { testRegex } from './regexUtils'
+import { copyText } from '../../lib/copyText'
 import './RegexTool.css'
 
 const SAMPLE_PATTERN = '\\b\\d+\\b'
@@ -54,7 +55,7 @@ export default function RegexTool() {
   async function handleCopy() {
     if (result.count === 0) return
     try {
-      await navigator.clipboard.writeText(result.matches.map((match) => match.text).join('\n'))
+      await copyText(result.matches.map((match) => match.text).join('\n'))
       setNotice({ tone: 'success', key: 'regex.noticeCopied' })
     } catch {
       setNotice({ tone: 'error', key: 'regex.noticeCopyFailed' })

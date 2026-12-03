@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { useI18n } from '../../i18n/context'
 import type { TranslationKey } from '../../i18n/dictionary'
+import { copyText } from '../../lib/copyText'
 import { convertAll, SUPPORTED_BASES } from './baseConv'
 import type { Base } from './baseConv'
 import './BaseConversionTool.css'
@@ -40,7 +41,7 @@ export default function BaseConversionTool() {
 
   async function handleCopy(value: string) {
     try {
-      await navigator.clipboard.writeText(value)
+      await copyText(value)
       setNotice({ tone: 'success', key: 'base.noticeCopied' })
     } catch {
       setNotice({ tone: 'error', key: 'base.noticeCopyFailed' })

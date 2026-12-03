@@ -41,6 +41,8 @@
 .barcode-panel,
 .barcode-preview {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 14px;
   padding: 18px;
   border: 1px solid var(--line);
@@ -63,6 +65,7 @@
 
 .barcode-input {
   width: 100%;
+  min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -94,14 +97,16 @@
 /* ====== 颜色选择 ====== */
 .barcode-colors {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
   align-items: end;
+  min-width: 0;
 }
 
 .barcode-color {
   display: grid;
   gap: 7px;
+  min-width: 0;
 }
 
 .barcode-color-row {
@@ -136,7 +141,10 @@
 }
 
 .barcode-reset {
+  grid-column: 1 / -1;
   justify-self: start;
+  min-width: 0;
+  white-space: nowrap;
 }
 
 /* ====== 设置区 ====== */

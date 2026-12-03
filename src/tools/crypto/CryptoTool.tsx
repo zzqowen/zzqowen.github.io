@@ -12,6 +12,7 @@ import {
 import { useI18n } from '../../i18n/context'
 import type { TranslationKey } from '../../i18n/dictionary'
 import { decryptAesGcm, decodeBase64, encodeBase64, encryptAesGcm } from './cryptoUtils'
+import { copyText } from '../../lib/copyText'
 import './CryptoTool.css'
 
 type NoticeTone = 'neutral' | 'success' | 'error'
@@ -42,7 +43,7 @@ export default function CryptoTool() {
   async function handleB64Copy() {
     if (!b64Encoded) return
     try {
-      await navigator.clipboard.writeText(b64Encoded)
+      await copyText(b64Encoded)
       setNotice({ tone: 'success', key: 'crypto.noticeB64Copied' })
     } catch {
       setNotice({ tone: 'error', key: 'crypto.noticeCopyFailed' })
@@ -100,7 +101,7 @@ export default function CryptoTool() {
   async function handleAesCopy() {
     if (!cipherB64) return
     try {
-      await navigator.clipboard.writeText(cipherB64)
+      await copyText(cipherB64)
       setNotice({ tone: 'success', key: 'crypto.noticeCopied' })
     } catch {
       setNotice({ tone: 'error', key: 'crypto.noticeCopyFailed' })

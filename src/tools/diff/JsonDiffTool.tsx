@@ -4,8 +4,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   CircleAlert,
-  Copy,
-  Download,
   Eraser,
   GitCompare,
   Plus,
@@ -22,7 +20,6 @@ import type { DiffEntry, DiffType } from './diffUtils'
 import {
   countDiffTypes,
   diffJsonValues,
-  formatDiffLine,
   parseJsonText,
 } from './diffUtils'
 import './JsonDiff.css'
@@ -363,58 +360,6 @@ export default function JsonDiffTool() {
     setNotice({ tone: 'neutral', key: 'diff.noticeCleared' })
   }
 
-  function buildReport() {
-    const lines = [t('diff.reportTitle'), t('diff.reportBaseline')]
-
-    panes.filter((pane) => !pane.isBase).forEach((pane) => {
-      lines.push('', t('diff.reportHeader', { label: pane.label }))
-
-      if (pane.error) {
-        const location = pane.error.line !== undefined && pane.error.column !== undefined
-          ? `(${t('json.location', { line: pane.error.line, column: pane.error.column })})`
-          : ''
-        lines.push(`${t('diff.reportParseFailed')}${paneErrorText(pane.error)}${location}`)
-        return
-      }
-
-      if (pane.entries.length === 0) {
-        lines.push(t('diff.reportIdentical'))
-        return
-      }
-
-      pane.entries.forEach((entry) => lines.push(formatDiffLine(entry)))
-      if (pane.truncated) lines.push(t('diff.reportTruncated'))
-    })
-
-    return lines.join('\n')
-  }
-
-  async function handleCopy() {
-    if (!hasResult) return
-
-    try {
-      await navigator.clipboard.writeText(buildReport())
-      setNotice({ tone: 'success', key: 'diff.noticeCopied' })
-    } catch {
-      setNotice({ tone: 'error', key: 'diff.noticeCopyFailed' })
-    }
-  }
-
-  function handleDownload() {
-    if (!hasResult) return
-
-    const blob = new Blob([buildReport()], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'json-diff.txt'
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
-    setNotice({ tone: 'success', key: 'diff.noticeDownloaded' })
-  }
-
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
       event.preventDefault()
@@ -555,20 +500,6 @@ export default function JsonDiffTool() {
                 onClick={() => setView('edit')}
               >
                 <ArrowLeft size={14} />{t('diff.backToEdit')}
-              </button>
-              <button
-                className="button button-ghost diff-compare-button"
-                type="button"
-                onClick={() => { void handleCopy() }}
-              >
-                <Copy size={14} />{t('diff.copyReport')}
-              </button>
-              <button
-                className="button button-ghost diff-compare-button"
-                type="button"
-                onClick={handleDownload}
-              >
-                <Download size={14} />{t('diff.download')}
               </button>
             </div>
           </div>

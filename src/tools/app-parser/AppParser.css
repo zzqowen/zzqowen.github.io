@@ -1,5 +1,7 @@
 .app-parser {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   gap: 16px;
   min-width: 0;
 }
@@ -11,6 +13,7 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
+  flex: 1;
   padding: 52px 24px;
   border: 1px dashed var(--line);
   border-radius: var(--radius-md);
@@ -28,6 +31,7 @@
 }
 
 .app-dropzone-compact {
+  flex: none;
   padding: 22px 18px;
   gap: 8px;
 }
@@ -623,6 +627,13 @@
 .app-empty-state p { margin: 0; font-size: 13px; }
 
 /* ====== 响应式 ====== */
+@media (max-width: 760px) {
+  .app-parser {
+    height: auto;
+    min-height: 100%;
+  }
+}
+
 @media (max-width: 720px) {
   .app-result-header { grid-template-columns: 1fr; justify-items: start; }
   .app-result-icon-box { width: 64px; height: 64px; border-radius: 16px; }

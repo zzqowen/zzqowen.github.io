@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   CircleAlert,
   Copy,
-  Download,
   Eraser,
   FileCode2,
   Minus,
@@ -19,6 +18,7 @@ import Select from '../../components/Select'
 import { useI18n } from '../../i18n/context'
 import type { TranslationKey } from '../../i18n/dictionary'
 import { collectContainerPaths } from './jsonPath'
+import { copyText } from '../../lib/copyText'
 import './JsonTool.css'
 import { formatJson, minifyJson, validateJson } from './jsonUtils'
 import type { JsonError, JsonIndent } from './jsonUtils'
@@ -172,27 +172,13 @@ export default function JsonTool() {
     if (!output) return
 
     try {
-      await navigator.clipboard.writeText(output)
+      await copyText(output)
       setNotice({ tone: 'success', key: 'json.noticeCopied' })
     } catch {
       setNotice({ tone: 'error', key: 'json.noticeCopyFailed' })
     }
   }
 
-  function handleDownload() {
-    if (!output) return
-
-    const blob = new Blob([output], { type: 'application/json;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'formatted.json'
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
-    setNotice({ tone: 'success', key: 'json.noticeDownloaded' })
-  }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
@@ -354,16 +340,6 @@ export default function JsonTool() {
                 title={t('json.copyAria')}
               >
                 <Copy size={14} /><span>{t('json.copy')}</span>
-              </button>
-              <button
-                className="button button-ghost json-panel-button"
-                type="button"
-                disabled={!hasOutput}
-                onClick={handleDownload}
-                aria-label={t('json.downloadAria')}
-                title={t('json.downloadAria')}
-              >
-                <Download size={14} /><span>{t('json.download')}</span>
               </button>
             </div>
           </div>

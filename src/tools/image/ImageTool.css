@@ -1,16 +1,25 @@
 .image-tool {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
   color: var(--ink);
 }
 
 .image-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 330px;
+  flex: 1;
+  min-height: 0;
   gap: 22px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .image-main-column {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
 }
 
 .image-dropzone {
@@ -19,6 +28,7 @@
   align-items: center;
   flex-direction: column;
   justify-content: center;
+  flex: none;
   min-height: 252px;
   overflow: hidden;
   padding: 35px 24px 28px;
@@ -74,6 +84,7 @@
 }
 
 .image-dropzone-compact {
+  flex: none;
   min-height: 164px;
   padding-block: 24px 20px;
 }
@@ -1083,8 +1094,14 @@
 }
 
 @media (max-width: 760px) {
+  .image-tool {
+    height: auto;
+    min-height: 100%;
+  }
+
   .image-workspace {
     grid-template-columns: 1fr;
+    flex: none;
   }
 
   .image-settings-panel {

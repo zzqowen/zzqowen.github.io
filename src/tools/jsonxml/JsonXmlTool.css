@@ -1,5 +1,7 @@
 .jx-tool {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   min-width: 0;
   gap: 14px;
 }
@@ -116,12 +118,16 @@
 .jx-flow {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 1;
+  min-height: 0;
   gap: 14px;
-  align-items: start;
 }
 
 .jx-panel {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
@@ -165,11 +171,12 @@
 .jx-editor {
   display: block;
   width: 100%;
-  min-height: 240px;
+  flex: 1;
+  min-height: 200px;
   margin: 0;
   padding: 16px;
   overflow: auto;
-  resize: vertical;
+  resize: none;
   border: 0;
   color: var(--ink);
   background: var(--surface);
@@ -211,11 +218,21 @@
 }
 
 @media (max-width: 760px) {
+  .jx-tool {
+    height: auto;
+    min-height: 100%;
+  }
+
   .jx-flow {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .jx-panel {
+    flex: none;
+  }
+
   .jx-editor {
-    min-height: 160px;
+    flex: none;
+    height: 420px;
   }
 }

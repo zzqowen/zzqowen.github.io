@@ -130,6 +130,12 @@ select:focus-visible {
   min-height: 100vh;
 }
 
+/* 工具页：锁定 shell 为视口高度，让 .tool-page 成为滚动容器 */
+.app-shell.app-shell-locked {
+  height: 100vh;
+  overflow: hidden;
+}
+
 .app-shell > main {
   flex: 1;
 }
@@ -240,21 +246,6 @@ select:focus-visible {
   content: "";
 }
 
-.local-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.local-badge > span {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #5e9d61;
-  box-shadow: 0 0 0 4px rgba(94, 157, 97, 0.1);
-}
 
 .github-link {
   display: inline-flex;
@@ -1338,8 +1329,8 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-height: 100vh;
-  padding-bottom: 40px;
+  height: 100vh;
+  overflow-y: auto;
 }
 
 .tool-page-topbar {
@@ -1556,10 +1547,6 @@ select:focus-visible {
   .header-nav {
     margin-left: 22px;
     gap: 18px;
-  }
-
-  .local-badge {
-    display: none;
   }
 
   .hero {

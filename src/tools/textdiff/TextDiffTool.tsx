@@ -14,6 +14,7 @@ import { useI18n } from '../../i18n/context'
 import type { TranslationKey } from '../../i18n/dictionary'
 import type { DiffOp } from './diffUtils'
 import { diffLines } from './diffUtils'
+import { copyText } from '../../lib/copyText'
 import './TextDiff.css'
 
 const SAMPLE_LEFT = `function greet(name) {
@@ -103,7 +104,7 @@ export default function TextDiffTool() {
       else lines.push('- ' + op.text)
     })
     try {
-      await navigator.clipboard.writeText(lines.join('\n'))
+      await copyText(lines.join('\n'))
       setNotice({ tone: 'success', key: 'tdiff.noticeCopied' })
     } catch {
       setNotice({ tone: 'error', key: 'tdiff.noticeCopyFailed' })

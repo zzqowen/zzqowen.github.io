@@ -10,6 +10,7 @@ import {
 import { useI18n } from '../../i18n/context'
 import type { TranslationKey } from '../../i18n/dictionary'
 import { renderMarkdown } from './markdown'
+import { copyText } from '../../lib/copyText'
 import './MarkdownTool.css'
 
 const SAMPLE = `# Markdown 预览
@@ -69,7 +70,7 @@ export default function MarkdownTool() {
   async function handleCopy() {
     if (!hasContent) return
     try {
-      await navigator.clipboard.writeText(markdown)
+      await copyText(markdown)
       setNotice({ tone: 'success', key: 'md.noticeCopied' })
     } catch {
       setNotice({ tone: 'error', key: 'md.noticeCopyFailed' })

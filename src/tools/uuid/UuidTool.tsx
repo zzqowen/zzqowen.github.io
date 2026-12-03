@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useI18n } from '../../i18n/context'
+import { copyText } from '../../lib/copyText'
 import type { TranslationKey } from '../../i18n/dictionary'
 import { generateUUIDs } from './uuid'
 import './UuidTool.css'
@@ -68,7 +69,7 @@ export default function UuidTool() {
   async function handleCopy() {
     if (items.length === 0) return
     try {
-      await navigator.clipboard.writeText(items.join('\n'))
+      await copyText(items.join('\n'))
       setNotice({ tone: 'success', key: 'uuid.noticeCopied' })
     } catch {
       setNotice({ tone: 'error', key: 'uuid.noticeCopyFailed' })
@@ -189,7 +190,7 @@ export default function UuidTool() {
               <button
                 className="button button-ghost uuid-item-copy"
                 type="button"
-                onClick={() => { void navigator.clipboard.writeText(item) }}
+                onClick={() => { void copyText(item) }}
                 aria-label={t('uuid.copyOneAria', { index: index + 1 })}
               >
                 <Copy size={13} />

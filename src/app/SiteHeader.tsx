@@ -21,7 +21,6 @@ export default function SiteHeader() {
 
         <nav className="header-nav" aria-label={t('nav.tools')}>
           <NavLink to="/library" className="nav-link">{t('nav.tools')}</NavLink>
-          <span className="local-badge"><span />{t('nav.local')}</span>
         </nav>
 
         <div className="header-actions">

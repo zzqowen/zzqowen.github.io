@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useI18n } from '../../i18n/context'
+import { copyText } from '../../lib/copyText'
 import type { TranslationKey } from '../../i18n/dictionary'
 import { estimateEntropy, generatePassword } from './passwordUtils'
 import './PasswordTool.css'
@@ -63,7 +64,7 @@ export default function PasswordTool() {
 
   async function handleCopy() {
     try {
-      await navigator.clipboard.writeText(password)
+      await copyText(password)
       setNotice({ tone: 'success', key: 'pass.noticeCopied' })
     } catch {
       setNotice({ tone: 'error', key: 'pass.noticeCopyFailed' })
