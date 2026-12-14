@@ -15,7 +15,7 @@ import type { JsonDiffKind } from '../../components/JsonTreeView'
 import { useI18n } from '../../i18n/context'
 import type { TranslationKey } from '../../i18n/dictionary'
 import { collectContainerPaths } from '../json/jsonPath'
-import { formatPastedJson } from '../json/jsonUtils'
+import { formatPastedJson, sortJsonValue } from '../json/jsonUtils'
 import type { DiffEntry, DiffType } from './diffUtils'
 import {
   countDiffTypes,
@@ -261,6 +261,8 @@ export default function JsonDiffTool() {
 
     const baseHighlights = new Map<string, JsonDiffKind>()
     const baseCounts = emptyCounts()
+    // 对比前先把双方按 Key 排序（忽略大小写），避免 Key 顺序造成视觉错位。
+    const baseValue = sortJsonValue(baseParsed.value, 'asc')
 
     const targetPanes: ComparisonPane[] = list.slice(1).map((input, index) => {
       const label = `JSON ${index + 2}`
@@ -284,7 +286,8 @@ export default function JsonDiffTool() {
         }
       }
 
-      const { entries, truncated } = diffJsonValues(baseParsed.value, parsed.value)
+      const targetValue = sortJsonValue(parsed.value, 'asc')
+      const { entries, truncated } = diffJsonValues(baseValue, targetValue)
       const highlights = new Map<string, JsonDiffKind>()
 
       entries.forEach((entry) => {
@@ -304,7 +307,7 @@ export default function JsonDiffTool() {
         id: input.id,
         label,
         isBase: false,
-        value: parsed.value,
+        value: targetValue,
         entries,
         counts: countDiffTypes(entries),
         truncated,
@@ -316,7 +319,7 @@ export default function JsonDiffTool() {
       id: list[0].id,
       label: 'JSON 1',
       isBase: true,
-      value: baseParsed.value,
+      value: baseValue,
       entries: [],
       counts: baseCounts,
       truncated: false,

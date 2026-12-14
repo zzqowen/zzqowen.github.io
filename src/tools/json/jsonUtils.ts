@@ -116,15 +116,20 @@ export function minifyJson(input: string): JsonProcessResult {
   return stringifyJson(input, 0)
 }
 
-// 按 Unicode 码位比较 Key，保证结果确定且与运行环境无关。
+// 忽略大小写比较：先转大写再比；仅大小写不同的 Key 按原 Key 码位稳定排序。
+// 只用于决定顺序，不改变 Key 本身的大小写。
 function compareKeys(a: string, b: string) {
+  const upperA = a.toUpperCase()
+  const upperB = b.toUpperCase()
+  if (upperA !== upperB) return upperA < upperB ? -1 : 1
   if (a === b) return 0
   return a < b ? -1 : 1
 }
 
-function sortValueKeys(value: unknown, order: JsonKeyOrder): unknown {
+// 递归排序对象属性（数组顺序不变），返回新值，不修改入参。
+export function sortJsonValue(value: unknown, order: JsonKeyOrder = 'asc'): unknown {
   if (Array.isArray(value)) {
-    return value.map((item) => sortValueKeys(item, order))
+    return value.map((item) => sortJsonValue(item, order))
   }
 
   if (value !== null && typeof value === 'object') {
@@ -136,7 +141,7 @@ function sortValueKeys(value: unknown, order: JsonKeyOrder): unknown {
 
     const sorted: Record<string, unknown> = {}
     for (const [key, item] of entries) {
-      sorted[key] = sortValueKeys(item, order)
+      sorted[key] = sortJsonValue(item, order)
     }
     return sorted
   }
@@ -154,7 +159,7 @@ export function sortJsonKeys(
 
   return {
     success: true,
-    output: JSON.stringify(sortValueKeys(parsed.value, order), null, indent)!,
+    output: JSON.stringify(sortJsonValue(parsed.value, order), null, indent)!,
   }
 }
 

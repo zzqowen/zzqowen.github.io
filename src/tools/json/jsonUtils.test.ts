@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPastedJson, formatJson, minifyJson, parseJsonError, sortJsonKeys, validateJson } from './jsonUtils'
+import { formatPastedJson, formatJson, minifyJson, parseJsonError, sortJsonKeys, sortJsonValue, validateJson } from './jsonUtils'
 
 describe('JSON 纯函数', () => {
   it('接受对象、数组及标量等有效 JSON', () => {
@@ -48,6 +48,33 @@ describe('JSON 纯函数', () => {
   it('排序标量或数组根节点时原样输出', () => {
     expect(sortJsonKeys('"文本"')).toEqual({ success: true, output: '"文本"' })
     expect(sortJsonKeys('[3,1,2]')).toEqual({ success: true, output: '[\n  3,\n  1,\n  2\n]' })
+  })
+
+  it('忽略大小写排序且保留 Key 原有大小写', () => {
+    expect(sortJsonKeys('{"B":1,"a":2,"C":3,"abd":4}', 2, 'asc')).toEqual({
+      success: true,
+      output: '{\n  "a": 2,\n  "abd": 4,\n  "B": 1,\n  "C": 3\n}',
+    })
+    expect(sortJsonKeys('{"B":1,"a":2,"C":3,"abd":4}', 2, 'desc')).toEqual({
+      success: true,
+      output: '{\n  "C": 3,\n  "B": 1,\n  "abd": 4,\n  "a": 2\n}',
+    })
+  })
+
+  it('仅大小写不同的 Key 按原 Key 码位稳定排序', () => {
+    expect(sortJsonKeys('{"key":1,"Key":2}', 2)).toEqual({
+      success: true,
+      output: '{\n  "Key": 2,\n  "key": 1\n}',
+    })
+  })
+
+  it('sortJsonValue 返回排序后的新值且不修改入参', () => {
+    const source = { b: { d: 1, c: 2 }, a: 1 }
+    const sorted = sortJsonValue(source) as Record<string, unknown>
+
+    expect(Object.keys(sorted)).toEqual(['a', 'b'])
+    expect(Object.keys(sorted.b as Record<string, unknown>)).toEqual(['c', 'd'])
+    expect(Object.keys(source)).toEqual(['b', 'a'])
   })
 
   it('排序保留字符串内部的空格和转义', () => {

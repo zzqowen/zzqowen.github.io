@@ -15,6 +15,13 @@ describe('JSON 对比纯函数', () => {
     })
   })
 
+  it('Key 顺序不同不影响对比结果', () => {
+    expect(diffJsonValues(
+      { a: 1, b: { x: 1, y: 2 } },
+      { b: { y: 2, x: 1 }, a: 1 },
+    )).toEqual({ entries: [], truncated: false })
+  })
+
   it('识别新增、删除和修改的属性', () => {
     const result = diffJsonValues(
       { name: 'Owen', age: 20, tags: ['a'] },
