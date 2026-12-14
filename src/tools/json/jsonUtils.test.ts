@@ -126,6 +126,67 @@ describe('JSON 纯函数', () => {
     }
   })
 
+  it('宽容模式解开双重编码的 JSON 字符串（外层双引号 + \\" 转义）', () => {
+    const wrapped = '"{\\"scanNo\\":\\"9841813414894\\"}"'
+    const expected = '{\n  "scanNo": "9841813414894"\n}'
+
+    expect(formatJson(wrapped, 2, { tolerant: true })).toEqual({ success: true, output: expected })
+    expect(minifyJson(wrapped, { tolerant: true })).toEqual({
+      success: true,
+      output: '{"scanNo":"9841813414894"}',
+    })
+    expect(sortJsonKeys(wrapped, 2, 'asc', { tolerant: true })).toEqual({ success: true, output: expected })
+  })
+
+  it('宽容模式还原 \\" 转义引号（无外层引号）', () => {
+    const escaped = '{\\"scanNo\\":\\"9841813414894\\"}'
+
+    expect(formatJson(escaped, 2, { tolerant: true })).toEqual({
+      success: true,
+      output: '{\n  "scanNo": "9841813414894"\n}',
+    })
+    expect(sortJsonKeys(escaped, 2, 'asc', { tolerant: true }).success).toBe(true)
+  })
+
+  it('宽容模式支持单引号包裹且内部转义的 JSON', () => {
+    const input = '\'' + '{\\"a\\":2,\\"b\\":1}' + '\''
+
+    expect(formatJson(input, 2, { tolerant: true })).toEqual({
+      success: true,
+      output: '{\n  "a": 2,\n  "b": 1\n}',
+    })
+  })
+
+  it('宽容模式还原 \\\\ 转义但不破坏字符串内的合法转义', () => {
+    // 正常 JSON 中的 \n 是合法转义，宽容模式不应二次处理。
+    expect(formatJson('{"msg":"a\\nb"}', 2, { tolerant: true })).toEqual({
+      success: true,
+      output: '{\n  "msg": "a\\nb"\n}',
+    })
+    // 外层转义的 \\ 还原为单个反斜杠后再解析。
+    expect(formatJson('{\\"path\\":\\"C:\\\\\\\\dir\\"}', 2, { tolerant: true })).toEqual({
+      success: true,
+      output: '{\n  "path": "C:\\\\dir"\n}',
+    })
+  })
+
+  it('宽容模式下普通字符串根节点保持为字符串', () => {
+    expect(formatJson('"文本"', 2, { tolerant: true })).toEqual({ success: true, output: '"文本"' })
+  })
+
+  it('严格模式下带 \\" 转义残留的 JSON 报错', () => {
+    expect(formatJson('{\\"scanNo\\":\\"123\\"}').success).toBe(false)
+  })
+
+  it('宽容模式修复失败时仍按原始输入报语法错误', () => {
+    const result = formatJson('{\\"scanNo\\":}', 2, { tolerant: true })
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.kind).toBe('syntax')
+    }
+  })
+
   it.each([
     ['格式化', () => formatJson(' \n\t ')],
     ['压缩', () => minifyJson(' \n\t ')],
@@ -191,6 +252,11 @@ describe('JSON 纯函数', () => {
   it('粘贴有效 JSON 时返回两空格格式化的内容', () => {
     expect(formatPastedJson('{"a":1,"b":[1,2]}')).toBe('{\n  "a": 1,\n  "b": [\n    1,\n    2\n  ]\n}')
     expect(formatPastedJson('  [1,2]  ')).toBe('[\n  1,\n  2\n]')
+  })
+
+  it('粘贴时自动修复转义残留与双重编码的 JSON', () => {
+    expect(formatPastedJson('{\\"scanNo\\":\\"123\\"}')).toBe('{\n  "scanNo": "123"\n}')
+    expect(formatPastedJson('"{\\"a\\":1}"')).toBe('{\n  "a": 1\n}')
   })
 
   it('粘贴非 JSON 或无效 JSON 时不处理', () => {

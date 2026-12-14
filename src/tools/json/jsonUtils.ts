@@ -84,13 +84,16 @@ export function parseJsonError(input: string, error: unknown): JsonError {
 }
 
 export interface JsonParseOptions {
-  // 宽容模式：允许解析被单引号包裹的 JSON 字符串（如从代码中复制的 '{"a":1}'）。
+  // 宽容模式：解析前自动修复常见的“复制残留”——外层单/双引号包裹、
+  // \" 转义引号、双重编码的 JSON 字符串。校验不启用宽容模式，保持严格。
   tolerant?: boolean
 }
 
-// 将包裹整段内容（忽略首尾空白）的一对单引号替换为空格。
+const MAX_UNWRAP_DEPTH = 5
+
+// 将包裹整段内容（忽略首尾空白）的一对相同引号（' 或 "）替换为空格。
 // 替换而非删除可保持字符串长度与字符位置不变，错误定位不受影响。
-function blankOuterSingleQuotes(input: string): string | null {
+function blankOuterQuotes(input: string): string | null {
   const first = input.search(/\S/)
   if (first < 0) return null
 
@@ -98,9 +101,76 @@ function blankOuterSingleQuotes(input: string): string | null {
   while (last > first && /\s/.test(input[last])) last -= 1
 
   if (last - first < 2) return null
-  if (input[first] !== "'" || input[last] !== "'") return null
+
+  const start = input[first]
+  const end = input[last]
+  const wrapped = (start === "'" && end === "'") || (start === '"' && end === '"')
+  if (!wrapped) return null
 
   return `${input.slice(0, first)} ${input.slice(first + 1, last)} ${input.slice(last + 1)}`
+}
+
+// 还原常见的字符串内转义：\" → "、\\ → \、\/ → /。
+// 从左到右单次扫描，避免 \\ 被错误地逐层替换；
+// \n、\t 等保持原样，防止破坏字符串内部的合法转义。
+function unescapeJsonText(input: string): string {
+  if (!input.includes('\\')) return input
+
+  let output = ''
+  for (let index = 0; index < input.length; index += 1) {
+    const char = input[index]
+    if (char === '\\' && index + 1 < input.length) {
+      const next = input[index + 1]
+      if (next === '"' || next === '\\' || next === '/') {
+        output += next
+        index += 1
+        continue
+      }
+    }
+    output += char
+  }
+
+  return output
+}
+
+// 宽容模式下，若解析结果是内容本身为对象/数组的字符串（双重编码 JSON，
+// 如 "{\"a\":1}"），逐层解开；普通标量字符串（如 "文本"）保持原样。
+function unwrapDoubleEncodedValue(value: unknown): unknown {
+  let current = value
+
+  for (let depth = 0; depth < MAX_UNWRAP_DEPTH; depth += 1) {
+    if (typeof current !== 'string') break
+
+    const trimmed = current.trim()
+    if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) break
+
+    try {
+      const inner = JSON.parse(current) as unknown
+      if (inner === null || typeof inner !== 'object') break
+      current = inner
+    } catch {
+      break
+    }
+  }
+
+  return current
+}
+
+// 严格解析失败时的修复候选：去掉外层引号、还原 \" 转义，或两者组合。
+function buildTolerantCandidates(input: string): string[] {
+  const candidates: string[] = []
+  const blanked = blankOuterQuotes(input)
+
+  if (blanked !== null) {
+    candidates.push(blanked)
+    const blankedUnescaped = unescapeJsonText(blanked)
+    if (blankedUnescaped !== blanked) candidates.push(blankedUnescaped)
+  }
+
+  const unescaped = unescapeJsonText(input)
+  if (unescaped !== input) candidates.push(unescaped)
+
+  return candidates
 }
 
 function parseJson(input: string, options?: JsonParseOptions): JsonParseResult {
@@ -112,19 +182,24 @@ function parseJson(input: string, options?: JsonParseOptions): JsonParseResult {
   }
 
   try {
-    return { success: true, value: JSON.parse(input) as unknown }
+    const value = JSON.parse(input) as unknown
+    return { success: true, value: options?.tolerant ? unwrapDoubleEncodedValue(value) : value }
   } catch (error) {
     if (options?.tolerant) {
-      const blanked = blankOuterSingleQuotes(input)
-      if (blanked !== null) {
+      let fallbackError = error
+
+      for (const candidate of buildTolerantCandidates(input)) {
         try {
-          return { success: true, value: JSON.parse(blanked) as unknown }
-        } catch (innerError) {
-          // blanked 与原始输入等长且位置一致，错误定位依然准确。
-          return { success: false, error: parseJsonError(input, innerError) }
+          return { success: true, value: JSON.parse(candidate) as unknown }
+        } catch (candidateError) {
+          // 候选与原始输入等长（仅做引号占位替换）时，其错误行列定位同样适用于原始输入。
+          if (candidate.length === input.length) fallbackError = candidateError
         }
       }
+
+      return { success: false, error: parseJsonError(input, fallbackError) }
     }
+
     return { success: false, error: parseJsonError(input, error) }
   }
 }
@@ -207,9 +282,18 @@ export function formatPastedJson(text: string): string | null {
   if (!trimmed || !JSON_START_PATTERN.test(trimmed)) return null
 
   try {
-    const formatted = JSON.stringify(JSON.parse(trimmed), null, 2)
+    const formatted = JSON.stringify(unwrapDoubleEncodedValue(JSON.parse(trimmed)), null, 2)
     return formatted ?? null
   } catch {
+    // 严格解析失败时，尝试与宽容模式相同的修复候选（去外层引号、还原 \" 转义）。
+    for (const candidate of buildTolerantCandidates(trimmed)) {
+      try {
+        const formatted = JSON.stringify(JSON.parse(candidate), null, 2)
+        return formatted ?? null
+      } catch {
+        // 继续尝试下一个候选
+      }
+    }
     return null
   }
 }
