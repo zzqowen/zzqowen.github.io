@@ -3,6 +3,8 @@ import type { ParseError } from 'jsonc-parser'
 
 export type JsonIndent = 2 | 4
 
+export type JsonKeyOrder = 'asc' | 'desc'
+
 export interface JsonError {
   kind: 'empty' | 'syntax'
   message: string
@@ -112,6 +114,48 @@ export function formatJson(input: string, indent: JsonIndent = 2): JsonProcessRe
 
 export function minifyJson(input: string): JsonProcessResult {
   return stringifyJson(input, 0)
+}
+
+// 按 Unicode 码位比较 Key，保证结果确定且与运行环境无关。
+function compareKeys(a: string, b: string) {
+  if (a === b) return 0
+  return a < b ? -1 : 1
+}
+
+function sortValueKeys(value: unknown, order: JsonKeyOrder): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => sortValueKeys(item, order))
+  }
+
+  if (value !== null && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+    entries.sort((a, b) => {
+      const result = compareKeys(a[0], b[0])
+      return order === 'desc' ? -result : result
+    })
+
+    const sorted: Record<string, unknown> = {}
+    for (const [key, item] of entries) {
+      sorted[key] = sortValueKeys(item, order)
+    }
+    return sorted
+  }
+
+  return value
+}
+
+export function sortJsonKeys(
+  input: string,
+  indent: JsonIndent = 2,
+  order: JsonKeyOrder = 'asc',
+): JsonProcessResult {
+  const parsed = parseJson(input)
+  if (!parsed.success) return parsed
+
+  return {
+    success: true,
+    output: JSON.stringify(sortValueKeys(parsed.value, order), null, indent)!,
+  }
 }
 
 export function validateJson(input: string): JsonValidationResult {

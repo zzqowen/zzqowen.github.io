@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPastedJson, formatJson, minifyJson, parseJsonError, validateJson } from './jsonUtils'
+import { formatPastedJson, formatJson, minifyJson, parseJsonError, sortJsonKeys, validateJson } from './jsonUtils'
 
 describe('JSON 纯函数', () => {
   it('接受对象、数组及标量等有效 JSON', () => {
@@ -31,9 +31,36 @@ describe('JSON 纯函数', () => {
     })
   })
 
+  it('按 Key 升序递归排序嵌套对象', () => {
+    expect(sortJsonKeys('{"b":1,"a":{"d":2,"c":3}}', 2, 'asc')).toEqual({
+      success: true,
+      output: '{\n  "a": {\n    "c": 3,\n    "d": 2\n  },\n  "b": 1\n}',
+    })
+  })
+
+  it('按 Key 降序排序并保留数组顺序', () => {
+    expect(sortJsonKeys('[{"a":1,"b":2},{"x":1,"m":2}]', 2, 'desc')).toEqual({
+      success: true,
+      output: '[\n  {\n    "b": 2,\n    "a": 1\n  },\n  {\n    "x": 1,\n    "m": 2\n  }\n]',
+    })
+  })
+
+  it('排序标量或数组根节点时原样输出', () => {
+    expect(sortJsonKeys('"文本"')).toEqual({ success: true, output: '"文本"' })
+    expect(sortJsonKeys('[3,1,2]')).toEqual({ success: true, output: '[\n  3,\n  1,\n  2\n]' })
+  })
+
+  it('排序保留字符串内部的空格和转义', () => {
+    expect(sortJsonKeys('{"b":"hello world","a":"say \\"hi\\""}', 2)).toEqual({
+      success: true,
+      output: '{\n  "a": "say \\"hi\\"",\n  "b": "hello world"\n}',
+    })
+  })
+
   it.each([
     ['格式化', () => formatJson(' \n\t ')],
     ['压缩', () => minifyJson(' \n\t ')],
+    ['排序', () => sortJsonKeys(' \n\t ')],
     ['校验', () => validateJson(' \n\t ')],
   ])('%s时空白输入会返回明确提示', (_name, run) => {
     expect(run()).toEqual({

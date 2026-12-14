@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import {
+  ArrowDownAZ,
+  ArrowUpAZ,
   Braces,
   CheckCircle2,
   CircleAlert,
@@ -20,8 +22,8 @@ import type { TranslationKey } from '../../i18n/dictionary'
 import { collectContainerPaths } from './jsonPath'
 import { copyText } from '../../lib/copyText'
 import './JsonTool.css'
-import { formatJson, minifyJson, validateJson } from './jsonUtils'
-import type { JsonError, JsonIndent } from './jsonUtils'
+import { formatJson, minifyJson, sortJsonKeys, validateJson } from './jsonUtils'
+import type { JsonError, JsonIndent, JsonKeyOrder } from './jsonUtils'
 
 const EXAMPLE_JSON = `{
   "name": "Owen 工具箱",
@@ -38,7 +40,7 @@ const EXAMPLE_JSON = `{
   }
 }`
 
-type ProcessAction = 'format' | 'minify' | 'validate'
+type ProcessAction = 'format' | 'minify' | 'sort' | 'validate'
 type NoticeTone = 'neutral' | 'success' | 'error'
 
 interface Notice {
@@ -59,6 +61,7 @@ export default function JsonTool() {
   const [input, setInput] = useState('')
   const [output, setOutput] = useState('')
   const [indent, setIndent] = useState<JsonIndent>(2)
+  const [sortOrder, setSortOrder] = useState<JsonKeyOrder>('asc')
   const [collapsedPaths, setCollapsedPaths] = useState<Set<string>>(new Set())
   const [notice, setNotice] = useState<Notice>({ tone: 'neutral', key: 'json.noticeInitial' })
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -140,7 +143,11 @@ export default function JsonTool() {
       return
     }
 
-    const result = action === 'format' ? formatJson(input, indent) : minifyJson(input)
+    const result = action === 'format'
+      ? formatJson(input, indent)
+      : action === 'minify'
+        ? minifyJson(input)
+        : sortJsonKeys(input, indent, sortOrder)
     if (!result.success) {
       showError(result.error)
       return
@@ -150,7 +157,9 @@ export default function JsonTool() {
     setCollapsedPaths(new Set())
     setNotice(action === 'format'
       ? { tone: 'success', key: 'json.noticeFormatted', vars: { indent } }
-      : { tone: 'success', key: 'json.noticeMinified' })
+      : action === 'minify'
+        ? { tone: 'success', key: 'json.noticeMinified' }
+        : { tone: 'success', key: 'json.noticeSorted' })
   }
 
   function handleSample() {
@@ -212,6 +221,15 @@ export default function JsonTool() {
             className="button button-secondary"
             type="button"
             disabled={!hasInput}
+            title={t('json.sortHint')}
+            onClick={() => handleProcess('sort')}
+          >
+            {sortOrder === 'asc' ? <ArrowDownAZ size={16} /> : <ArrowUpAZ size={16} />}{t('json.sort')}
+          </button>
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={!hasInput}
             onClick={() => handleProcess('validate')}
           >
             <CheckCircle2 size={16} />{t('json.validate')}
@@ -230,6 +248,19 @@ export default function JsonTool() {
         </div>
 
         <div className="json-toolbar-settings">
+          <div className="json-indent-control">
+            <span>{t('json.sortOrder')}</span>
+            <Select<JsonKeyOrder>
+              variant="compact"
+              ariaLabel={t('json.sortOrder')}
+              value={sortOrder}
+              options={[
+                { value: 'asc', label: t('json.sortAsc') },
+                { value: 'desc', label: t('json.sortDesc') },
+              ]}
+              onChange={setSortOrder}
+            />
+          </div>
           <div className="json-indent-control">
             <span>{t('json.indent')}</span>
             <Select<JsonIndent>
