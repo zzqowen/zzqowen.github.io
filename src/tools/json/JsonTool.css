@@ -34,7 +34,58 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
+  flex-wrap: wrap;
   gap: 13px;
+}
+
+.json-tolerant-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  background: var(--bg);
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.json-tolerant-switch:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.json-tolerant-track {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: 26px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--line);
+  transition: background 160ms ease;
+}
+
+.json-tolerant-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform 160ms ease;
+}
+
+.json-tolerant-switch[aria-checked="true"] .json-tolerant-track {
+  background: var(--brand);
+}
+
+.json-tolerant-switch[aria-checked="true"] .json-tolerant-thumb {
+  transform: translateX(12px);
 }
 
 .json-indent-control {

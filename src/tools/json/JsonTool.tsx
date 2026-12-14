@@ -62,6 +62,7 @@ export default function JsonTool() {
   const [output, setOutput] = useState('')
   const [indent, setIndent] = useState<JsonIndent>(2)
   const [sortOrder, setSortOrder] = useState<JsonKeyOrder>('asc')
+  const [tolerant, setTolerant] = useState(true)
   const [collapsedPaths, setCollapsedPaths] = useState<Set<string>>(new Set())
   const [notice, setNotice] = useState<Notice>({ tone: 'neutral', key: 'json.noticeInitial' })
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -143,11 +144,12 @@ export default function JsonTool() {
       return
     }
 
+    const parseOptions = { tolerant }
     const result = action === 'format'
-      ? formatJson(input, indent)
+      ? formatJson(input, indent, parseOptions)
       : action === 'minify'
-        ? minifyJson(input)
-        : sortJsonKeys(input, indent, sortOrder)
+        ? minifyJson(input, parseOptions)
+        : sortJsonKeys(input, indent, sortOrder, parseOptions)
     if (!result.success) {
       showError(result.error)
       return
@@ -248,6 +250,19 @@ export default function JsonTool() {
         </div>
 
         <div className="json-toolbar-settings">
+          <button
+            className="json-tolerant-switch"
+            type="button"
+            role="switch"
+            aria-checked={tolerant}
+            title={t('json.tolerantHint')}
+            onClick={() => setTolerant((current) => !current)}
+          >
+            <span className="json-tolerant-track" aria-hidden="true">
+              <span className="json-tolerant-thumb" />
+            </span>
+            {t('json.tolerant')}
+          </button>
           <div className="json-indent-control">
             <span>{t('json.sortOrder')}</span>
             <Select<JsonKeyOrder>

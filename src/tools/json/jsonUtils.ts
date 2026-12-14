@@ -83,7 +83,27 @@ export function parseJsonError(input: string, error: unknown): JsonError {
   return { kind: 'syntax', message, position, line, column }
 }
 
-function parseJson(input: string): JsonParseResult {
+export interface JsonParseOptions {
+  // 宽容模式：允许解析被单引号包裹的 JSON 字符串（如从代码中复制的 '{"a":1}'）。
+  tolerant?: boolean
+}
+
+// 将包裹整段内容（忽略首尾空白）的一对单引号替换为空格。
+// 替换而非删除可保持字符串长度与字符位置不变，错误定位不受影响。
+function blankOuterSingleQuotes(input: string): string | null {
+  const first = input.search(/\S/)
+  if (first < 0) return null
+
+  let last = input.length - 1
+  while (last > first && /\s/.test(input[last])) last -= 1
+
+  if (last - first < 2) return null
+  if (input[first] !== "'" || input[last] !== "'") return null
+
+  return `${input.slice(0, first)} ${input.slice(first + 1, last)} ${input.slice(last + 1)}`
+}
+
+function parseJson(input: string, options?: JsonParseOptions): JsonParseResult {
   if (input.trim().length === 0) {
     return {
       success: false,
@@ -94,12 +114,23 @@ function parseJson(input: string): JsonParseResult {
   try {
     return { success: true, value: JSON.parse(input) as unknown }
   } catch (error) {
+    if (options?.tolerant) {
+      const blanked = blankOuterSingleQuotes(input)
+      if (blanked !== null) {
+        try {
+          return { success: true, value: JSON.parse(blanked) as unknown }
+        } catch (innerError) {
+          // blanked 与原始输入等长且位置一致，错误定位依然准确。
+          return { success: false, error: parseJsonError(input, innerError) }
+        }
+      }
+    }
     return { success: false, error: parseJsonError(input, error) }
   }
 }
 
-function stringifyJson(input: string, indent: number): JsonProcessResult {
-  const parsed = parseJson(input)
+function stringifyJson(input: string, indent: number, options?: JsonParseOptions): JsonProcessResult {
+  const parsed = parseJson(input, options)
   if (!parsed.success) return parsed
 
   return {
@@ -108,12 +139,12 @@ function stringifyJson(input: string, indent: number): JsonProcessResult {
   }
 }
 
-export function formatJson(input: string, indent: JsonIndent = 2): JsonProcessResult {
-  return stringifyJson(input, indent)
+export function formatJson(input: string, indent: JsonIndent = 2, options?: JsonParseOptions): JsonProcessResult {
+  return stringifyJson(input, indent, options)
 }
 
-export function minifyJson(input: string): JsonProcessResult {
-  return stringifyJson(input, 0)
+export function minifyJson(input: string, options?: JsonParseOptions): JsonProcessResult {
+  return stringifyJson(input, 0, options)
 }
 
 // 忽略大小写比较：先转大写再比；仅大小写不同的 Key 按原 Key 码位稳定排序。
@@ -153,8 +184,9 @@ export function sortJsonKeys(
   input: string,
   indent: JsonIndent = 2,
   order: JsonKeyOrder = 'asc',
+  options?: JsonParseOptions,
 ): JsonProcessResult {
-  const parsed = parseJson(input)
+  const parsed = parseJson(input, options)
   if (!parsed.success) return parsed
 
   return {

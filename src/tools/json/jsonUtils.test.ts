@@ -84,6 +84,48 @@ describe('JSON 纯函数', () => {
     })
   })
 
+  it('宽容模式支持被单引号包裹的 JSON', () => {
+    const wrapped = `'{"name":"Owen","local":true}'`
+
+    expect(formatJson(wrapped, 2, { tolerant: true })).toEqual({
+      success: true,
+      output: '{\n  "name": "Owen",\n  "local": true\n}',
+    })
+    expect(minifyJson(wrapped, { tolerant: true })).toEqual({
+      success: true,
+      output: '{"name":"Owen","local":true}',
+    })
+    expect(sortJsonKeys(wrapped, 2, 'asc', { tolerant: true })).toEqual({
+      success: true,
+      output: '{\n  "local": true,\n  "name": "Owen"\n}',
+    })
+  })
+
+  it('宽容模式支持多行及首尾带空白的单引号包裹 JSON', () => {
+    expect(formatJson(`  '{\n  "a": 1,\n  "b": 2\n}'  `, 2, { tolerant: true })).toEqual({
+      success: true,
+      output: '{\n  "a": 1,\n  "b": 2\n}',
+    })
+  })
+
+  it('默认严格模式下单引号包裹的 JSON 报错', () => {
+    expect(formatJson(`'{"a":1}'`).success).toBe(false)
+    expect(minifyJson(`'{"a":1}'`).success).toBe(false)
+  })
+
+  it('宽容模式下校验仍保持严格', () => {
+    expect(validateJson(`'{"a":1}'`).success).toBe(false)
+  })
+
+  it('宽容模式下内部语法错误定位准确（与原始输入位置一致）', () => {
+    const result = formatJson(`'{"a":1,}'`, 2, { tolerant: true })
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error).toMatchObject({ kind: 'syntax', position: 8, line: 1, column: 9 })
+    }
+  })
+
   it.each([
     ['格式化', () => formatJson(' \n\t ')],
     ['压缩', () => minifyJson(' \n\t ')],
